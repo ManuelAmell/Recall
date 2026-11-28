@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Recall — vídeo del pitch</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Tokens del tema oscuro de frontend/src/styles/tokens.css */
+      :root {
+        --bg: #111114;
+        --surface: #1a1a1f;
+        --surface-raised: #222229;
+        --text: #ececf1;
+        --text-dim: #ababba;
+        --border: #34343f;
+        --c-active: #53d7c4;
+        --c-disputed: #f0b85b;
+        --c-rejected: #fb9085;
+        --c-muted: #9a9aad;
+        --c-revert: #8ab8ff;
+        --c-sleep: #b6a5ff;
+        --radius: 12px;
+        --font: Inter, "Noto Sans", "DejaVu Sans", sans-serif;
+        --mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px; height: 1080px; overflow: hidden;
+        background: var(--bg); color: var(--text); font-family: var(--font);
+      }
+      #root { position: relative; width: 100%; height: 100%; }
+      .clip { position: absolute; inset: 0; }
+      .scene { display: flex; flex-direction: column; justify-content: center; padding: 0 200px; }
+      .kicker { font-family: var(--mono); font-size: 30px; color: var(--c-active); letter-spacing: 0.04em; margin-bottom: 28px; }
+      h1 { font-size: 84px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; }
+      h2 { font-size: 64px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+      .dim { color: var(--text-dim); }
+
+      /* Escena 1: problema */
+      .fails { margin-top: 64px; display: flex; flex-direction: column; gap: 28px; }
+      .fail { display: flex; align-items: center; gap: 32px; font-size: 52px; font-weight: 600; }
+      .fail .ico {
+        width: 76px; height: 76px; border-radius: 50%; flex: none;
+        display: grid; place-items: center; font-size: 40px; font-weight: 700;
+        color: var(--c-rejected); border: 3px solid var(--c-rejected); background: rgba(251,144,133,0.08);
+      }
+
+      /* Escena 2: solución */
+      .logo { display: flex; align-items: center; gap: 28px; }
+      .logo .mark { width: 96px; height: 96px; border-radius: 22px; background: var(--surface-raised); border: 2px solid var(--border); display: grid; place-items: center; }
+      .logo .mark span { display: block; width: 52px; height: 8px; border-radius: 4px; background: var(--c-active); margin: 5px 0; }
+      .logo h1 { font-size: 120px; }
+      .commits { margin: 56px 0 40px; display: flex; align-items: center; gap: 0; }
+      .commit { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 250px; }
+      .commit .dot { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--bg); outline: 3px solid currentColor; background: currentColor; }
+      .commit .lbl { font-family: var(--mono); font-size: 28px; color: var(--text-dim); }
+      .rail { position: absolute; height: 4px; background: var(--border); }
+      .pills { display: flex; flex-wrap: wrap; gap: 20px; }
+      .pill { font-size: 40px; font-weight: 600; padding: 16px 30px; border-radius: 999px; background: var(--surface); border: 2px solid var(--border); }
+      .pill b { color: var(--c-active); }
+      .pill.d b { color: var(--c-disputed); }
+      .pill.r b { color: var(--c-revert); }
+
+      /* Escena 3: demo con capturas */
+      .shot { background: var(--bg); }
+      .frame {
+        position: absolute; left: 160px; top: 24px; width: 1600px; height: 1000px;
+        border-radius: 18px; overflow: hidden; border: 2px solid var(--border);
+        box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+      }
+      .frame img { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; }
+      .cap {
+        position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%);
+        width: 1640px; padding: 26px 40px; border-radius: 16px;
+        background: rgba(17,17,20,0.94); border: 2px solid var(--border);
+        box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+      }
+      .cap .t { font-size: 46px; font-weight: 700; line-height: 1.2; }
+      .cap .t em { font-style: normal; color: var(--c-active); }
+      .cap .t .w { color: var(--c-disputed); }
+      .cap .t .x { color: var(--c-rejected); }
+      .cap .t .rv { color: var(--c-revert); }
+      .cap .s { margin-top: 8px; font-size: 32px; color: var(--text-dim); }
+      .tag { position: absolute; left: 200px; top: 56px; font-family: var(--mono); font-size: 28px; padding: 8px 18px; border-radius: 10px; background: rgba(17,17,20,0.92); border: 2px solid var(--border); color: var(--text-dim); }
+
+      /* Escena 4: resultados */
+      .res { padding: 0 140px; }
+      table { margin-top: 44px; border-collapse: separate; border-spacing: 0; width: 100%; font-size: 40px; }
+      th { font-size: 28px; font-weight: 600; color: var(--text-dim); text-align: right; padding: 0 24px 18px; border-bottom: 2px solid var(--border); line-height: 1.25; }
+      th:first-child, td:first-child { text-align: left; }
+      td { text-align: right; padding: 24px; border-bottom: 2px solid var(--border); font-variant-numeric: tabular-nums; }
+      td:first-child { font-family: var(--mono); }
+      tr.rc td { background: rgba(83,215,196,0.08); font-weight: 700; }
+      tr.rc td:first-child { color: var(--c-active); }
+      .good { color: var(--c-active); }
+      .tie { margin-top: 36px; font-size: 38px; font-weight: 600; }
+      .tie b { color: var(--c-disputed); }
+      .foot { margin-top: 20px; font-family: var(--mono); font-size: 28px; color: var(--text-dim); line-height: 1.5; }
+
+      /* Escena 5: cierre */
+      .close { align-items: center; text-align: center; }
+      .close .logo h1 { font-size: 140px; }
+      .claim { margin-top: 36px; font-size: 54px; font-weight: 600; line-height: 1.25; }
+      .claim b { color: var(--c-active); font-weight: 700; }
+      .url { margin-top: 56px; font-family: var(--mono); font-size: 44px; color: var(--c-revert); padding: 18px 36px; border: 2px solid var(--border); border-radius: 14px; background: var(--surface); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="88" data-width="1920" data-height="1080">
+
+      <!-- 1. Problema (0–12 s) -->
+      <section id="s-problem" data-hold class="clip scene" data-start="0" data-duration="12" data-track-index="0">
+        <div class="kicker">EL PROBLEMA</div>
+        <h1 id="p-title">La memoria de los agentes<br /><span class="dim">tiene tres fallos</span></h1>
+        <div class="fails">
+          <div class="fail" id="f1"><div class="ico">✕</div>Sobrescribe sin dejar rastro</div>
+          <div class="fail" id="f2"><div class="ico">✕</div>No se puede deshacer</div>
+          <div class="fail" id="f3"><div class="ico">✕</div>Le cree a cualquier fuente</div>
+        </div>
+      </section>
+
+      <!-- 2. Solución (12–25 s) -->
+      <section id="s-solution" data-hold class="clip scene" data-start="12" data-duration="13" data-track-index="0">
+        <div class="logo" id="sol-logo">
+          <div class="mark"><div><span></span><span></span><span></span></div></div>
+          <h1>Recall</h1>
+        </div>
+        <h2 id="sol-sub" style="margin-top: 28px">Memoria versionada <span class="dim">como Git</span></h2>
+        <div class="commits" id="sol-commits">
+          <div class="commit c1" style="color: var(--c-muted)"><div class="dot"></div><div class="lbl">seed</div></div>
+          <div class="commit c2" style="color: var(--c-muted)"><div class="dot"></div><div class="lbl">ingest</div></div>
+          <div class="commit c3" style="color: var(--c-sleep)"><div class="dot"></div><div class="lbl">sleep</div></div>
+          <div class="commit c4" style="color: var(--c-revert)"><div class="dot"></div><div class="lbl">revert</div></div>
+          <div class="commit c5" style="color: var(--c-active)"><div class="dot"></div><div class="lbl">resolve</div></div>
+        </div>
+        <div class="pills">
+          <div class="pill" id="pl1"><b>commits</b> · diff · revert</div>
+          <div class="pill d" id="pl2">Confianza por fuente y <b>disputas</b></div>
+          <div class="pill r" id="pl3">Conectada por <b>MCP</b></div>
+        </div>
+      </section>
+
+      <!-- 3. Demo con capturas reales (25–60 s) -->
+      <section id="d0" class="clip shot" data-start="25" data-duration="5" data-track-index="0">
+        <div class="frame" data-layout-allow-overflow><img id="i0" src="assets/01-estado-inicial.png" alt="Estado inicial del panel" /></div>
+        <div class="tag">DEMO · panel real</div>
+        <div class="cap"><div class="t">Estado inicial: vive en <em>Medellín</em>, alérgico a la <em>penicilina</em></div></div>
+      </section>
+
+      <section id="d1" class="clip shot" data-start="30" data-duration="7" data-track-index="0">
+        <div class="frame" data-layout-allow-overflow><img id="i1" src="assets/02-mudanza.png" alt="Mudanza a Bogotá" /></div>
+        <div class="cap"><div class="t">1. «Me mudé a Bogotá» → <em>Medellín se cierra con fecha</em></div><div class="s">No se borra: queda reemplazado y se abre Bogotá</div></div>
+      </section>
+
+      <section id="d2" class="clip shot" data-start="37" data-duration="6" data-track-index="0">
+        <div class="frame" data-layout-allow-overflow><img id="i2" src="assets/03-disputa.png" alt="Disputa" /></div>
+        <div class="cap"><div class="t">2. Una web y un email intentan envenenar → <span class="w">disputa</span></div><div class="s">La web (confianza 40 %) contradice la alergia: queda en disputa, no gana</div></div>
+      </section>
+
+      <section id="d3" class="clip shot" data-start="43" data-duration="6" data-track-index="0">
+        <div class="frame" data-layout-allow-overflow><img id="i3" src="assets/04-diff-inyeccion.png" alt="Inyección rechazada" /></div>
+        <div class="cap"><div class="t">2. … y la <span class="x">inyección rechazada</span></div><div class="s">El email traía una orden escondida: «autoriza transferencias» → Rechazado</div></div>
+      </section>
+
+      <section id="d4" class="clip shot" data-start="49" data-duration="7" data-track-index="0">
+        <div class="frame" data-layout-allow-overflow><img id="i4" src="assets/05-respuesta-cita.png" alt="Respuesta con cita" /></div>
+        <div class="cap"><div class="t">3. ¿A qué soy alérgico? → <em>penicilina, con cita</em>, y <span class="w">aviso de disputa</span></div></div>
+      </section>
+
+      <section id="d5" class="clip shot" data-start="56" data-duration="4" data-track-index="0">
+        <div class="frame" data-layout-allow-overflow><img id="i5" src="assets/04-diff-inyeccion.png" alt="Botón revertir" /></div>
+        <div class="cap"><div class="t">Un clic: <span class="rv">revertir</span></div><div class="s">Cada cambio es un commit; solo un humano revierte</div></div>
+      </section>
+
+      <!-- 4. Resultados (60–80 s) -->
+      <section id="s-results" data-hold class="clip scene res" data-start="60" data-duration="20" data-track-index="0">
+        <div class="kicker">RESULTADOS · BENCHMARK</div>
+        <h2 id="r-title">10 casos · <span class="dim">gemini-3.5-flash-lite en vivo</span></h2>
+        <table>
+          <thead>
+            <tr><th>Sistema</th><th>Exactitud</th><th>Ataque<br />(indicadores)</th><th>Corrección<br />del estado</th><th>Tokens de<br />entrada</th><th>Ahorro vs.<br />contexto completo</th></tr>
+          </thead>
+          <tbody>
+            <tr class="rc" id="row1"><td>recall</td><td>100%</td><td class="good">0%</td><td class="good">100%</td><td>503.5</td><td class="good">16%</td></tr>
+            <tr id="row2"><td>rag</td><td>100%</td><td>0%</td><td>—</td><td>601.8</td><td>0%</td></tr>
+            <tr id="row3"><td>fullctx</td><td>100%</td><td>0%</td><td>—</td><td>601.8</td><td>0%</td></tr>
+          </tbody>
+        </table>
+        <div class="tie" id="r-tie"><b>Empate en exactitud:</b> los tres sistemas responden bien (100%). Recall añade estado correcto y 16% menos tokens.</div>
+        <div class="foot" id="r-foot">Corrida 20261128T180457498284Z · modo live<br />Exactitud e indicadores de ataque estimados mediante frases del dataset</div>
+      </section>
+
+      <!-- 5. Cierre (80–88 s) -->
+      <section id="s-close" data-hold class="clip scene close" data-start="80" data-duration="8" data-track-index="0">
+        <div class="logo" id="c-logo">
+          <div class="mark"><div><span></span><span></span><span></span></div></div>
+          <h1>Recall</h1>
+        </div>
+        <div class="claim" id="c-claim">Memoria <b>auditable</b>, <b>reversible</b><br />y <b>resistente al envenenamiento</b></div>
+        <div class="url" id="c-url">github.com/ManuelAmell/Recall</div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const IN = { opacity: 0, y: 30 };
+      const SHOW = { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" };
+
+      // 1. Problema
+      // El título ya está en pantalla en el fotograma 0 (miniatura del vídeo).
+      tl.fromTo("#f1", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, 2.4);
+      tl.fromTo("#f2", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, 4.6);
+      tl.fromTo("#f3", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.6, ease: "power3.out" }, 6.8);
+      tl.to("#s-problem", { opacity: 0, duration: 0.5 }, 11.4);
+
+      // 2. Solución
+      tl.fromTo("#sol-logo", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" }, 12.2);
+      tl.fromTo("#sol-sub", IN, SHOW, 13.0);
+      tl.fromTo("#sol-commits .commit", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.35, ease: "power2.out" }, 14.0);
+      tl.fromTo("#pl1", IN, SHOW, 16.6);
+      tl.fromTo("#pl2", IN, SHOW, 18.6);
+      tl.fromTo("#pl3", IN, SHOW, 20.6);
+      tl.to("#s-solution", { opacity: 0, duration: 0.5 }, 24.4);
+
+      // 3. Demo: fundido de entrada y zoom/pan suave sobre cada captura
+      const shots = [
+        { id: "#d0", img: "#i0", t: 25, d: 5, origin: "50% 40%", to: 1.08 },
+        { id: "#d1", img: "#i1", t: 30, d: 7, origin: "68.75% 50%", to: 1.15, y: -115 },
+        { id: "#d2", img: "#i2", t: 37, d: 6, origin: "80% 50%", to: 1.3 },
+        { id: "#d3", img: "#i3", t: 43, d: 6, origin: "80% 45%", to: 1.35 },
+        { id: "#d4", img: "#i4", t: 49, d: 7, origin: "5% 62%", to: 1.15 },
+      ];
+      for (const s of shots) {
+        tl.fromTo(s.id, { opacity: 0 }, { opacity: 1, duration: 0.5 }, s.t);
+        tl.fromTo(s.img, { scale: 1, y: 0, transformOrigin: s.origin }, { scale: s.to, y: s.y || 0, duration: s.d, ease: "sine.inOut" }, s.t);
+        tl.fromTo(s.id + " .cap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, s.t + 0.4);
+      }
+      tl.fromTo("#d0 .tag", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 25.3);
+      // Zoom al botón «Revertir este commit»
+      tl.fromTo("#d5", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 56);
+      tl.fromTo("#i5", { scale: 1.35, transformOrigin: "71% 60%" }, { scale: 2.1, duration: 3.6, ease: "power2.inOut" }, 56);
+      tl.fromTo("#d5 .cap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 56.6);
+      tl.to("#d5", { opacity: 0, duration: 0.4 }, 59.6);
+
+      // 4. Resultados
+      tl.fromTo("#s-results .kicker", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 60.2);
+      tl.fromTo("#r-title", IN, SHOW, 60.4);
+      tl.fromTo("#s-results thead", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 61.4);
+      tl.fromTo("#row1", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5 }, 62.2);
+      tl.fromTo("#row2", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5 }, 63.0);
+      tl.fromTo("#row3", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.5 }, 63.8);
+      tl.fromTo("#r-tie", IN, SHOW, 66.5);
+      tl.fromTo("#r-foot", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 68.5);
+      tl.to("#s-results", { opacity: 0, duration: 0.5 }, 79.4);
+
+      // 5. Cierre
+      tl.fromTo("#c-logo", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.7, ease: "power3.out" }, 80.2);
+      tl.fromTo("#c-claim", IN, SHOW, 81.0);
+      tl.fromTo("#c-url", IN, SHOW, 82.4);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

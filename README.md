@@ -248,6 +248,8 @@ Capturas reales del panel con el backend en modo `replay` (guion de la demo, tem
 
 [Estado inicial](docs/img/01-estado-inicial.png) · [Bandeja de disputas](docs/img/03-disputa.png) · [Diff con posible inyección](docs/img/04-diff-inyeccion.png) · [Respuesta con cita](docs/img/05-respuesta-cita.png)
 
+**Vídeo (88 s, 1080p):** [docs/video/recall-hyperframes.mp4](docs/video/recall-hyperframes.mp4): problema, solución, demo con estas capturas, resultados del benchmark y cierre. Hecho con [HyperFrames](https://www.npmjs.com/package/hyperframes) 0.9.40; la fuente está en [docs/video/hyperframes/](docs/video/hyperframes/) (`npm run render` desde esa carpeta).
+
 [Arrancar el panel](frontend/README.md) · [Ejecutar el benchmark](benchmark/README.md)
 
 
