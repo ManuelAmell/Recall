@@ -33,11 +33,13 @@ from recall.pipeline.conflicts import (
     classify,
     with_inherited,
 )
+from recall.pipeline.normalize import normalize_object
 from recall.service import IngestOutcome
 from recall.store import entities as entity_store
 from recall.store import fact_sources as fact_source_store
 from recall.store import facts as fact_store
 from recall.store import predicates as predicate_store
+from recall.store.entities import canonicalize
 from recall.versioning import FactChange
 
 logger = logging.getLogger("recall.pipeline")
@@ -64,8 +66,17 @@ class _EpisodeState:
     closed: set[str] = field(default_factory=set)
     inherited: dict[tuple[str, str], tuple[Candidate, ...]] = field(default_factory=dict)
 
-    def candidates(self, conn: sqlite3.Connection, subject_id: str, pred: str) -> list[Candidate]:
-        """Activos con mismo sujeto y predicado: los guardados y los de este episodio."""
+    def candidates(
+        self, conn: sqlite3.Connection, subject_id: str, pred: str, item: ExtractedFact
+    ) -> list[Candidate]:
+        """Activos con mismo sujeto y predicado: los guardados y los de este episodio.
+
+        De este episodio solo cuentan los que pueden chocar con `item`: mismo objeto
+        (duplicado o negación opuesta) o distinta vigencia (una secuencia, "vivía en X y
+        desde mayo en Y"). Dos valores distintos con la MISMA vigencia los afirma el mismo
+        emisor a la vez ("me mudé a Bogotá, vivo en Chapinero"): se complementan y no se
+        reemplazan entre sí.
+        """
         stored = [
             Candidate(fact=f)
             for f in fact_store.list_active_by_subject_predicate(conn, subject_id, pred)
@@ -78,6 +89,7 @@ class _EpisodeState:
             and c.fact.predicate == pred
             and c.fact.status is FactStatus.ACTIVE
             and c.fact.id not in self.closed
+            and not _simultaneous_value(c.fact, item)
         ]
         return [*stored, *local]
 
@@ -103,7 +115,8 @@ def ingest(
             "posible inyección en %s: %s", episode.id, (extraction.injection_evidence or "")[:200]
         )
     state = _EpisodeState()
-    for item in _negated_first(extraction.facts):
+    items = [_normalized(item) for item in extraction.facts]
+    for item in _negated_first(items):
         _process_fact(conn, episode, source, llm, extraction.injection_suspected, item, state)
     return IngestOutcome(
         changes=tuple(state.changes), injection_suspected=extraction.injection_suspected
@@ -184,7 +197,7 @@ def _process_fact(
 
     classification = Classification()
     if not injection_suspected:
-        candidates = state.candidates(conn, subject.id, predicate.name)
+        candidates = state.candidates(conn, subject.id, predicate.name, item)
         classification = classify(item, predicate, candidates, llm, source.origin.value)
         classification = with_inherited(
             classification, state.to_inherit(subject.canonical_name, predicate.name)
@@ -222,9 +235,43 @@ def _process_fact(
 
     if decision.outcome is policy.DecisionOutcome.SUPERSEDE and decision.target_fact_id:
         target_id = decision.target_fact_id
-        target = next(c.fact for c in classification.conflicts if c.fact.id == target_id)
-        state.changes.append(_supersede(target, new_fact, episode))
-        state.closed.add(target.id)
+        target = next(c for c in classification.conflicts if c.fact.id == target_id)
+        for closed in (target, *_simultaneous_siblings(target, classification.conflicts)):
+            state.changes.append(_supersede(closed.fact, new_fact, episode))
+            state.closed.add(closed.fact.id)
+
+
+def _normalized(item: ExtractedFact) -> ExtractedFact:
+    """El mismo hecho con el objeto normalizado (fechas en español → ISO)."""
+    obj = normalize_object(item.object)
+    return item if obj == item.object else item.model_copy(update={"object": obj})
+
+
+def _simultaneous_value(existing: Fact, item: ExtractedFact) -> bool:
+    """Otro valor del mismo episodio con la misma vigencia que `item`."""
+    return (
+        canonicalize(existing.object_value) != canonicalize(item.object)
+        and existing.valid_from == item.valid_from
+        and existing.valid_to == item.valid_to
+    )
+
+
+def _simultaneous_siblings(target: Candidate, conflicts: Sequence[Candidate]) -> list[Candidate]:
+    """Valores guardados del mismo episodio que `target`, activos a la vez que él (p. ej.
+    Bogotá y Chapinero). El hecho nuevo ya superó a `target`, el más fuerte de los
+    conflictos según `policy.decide`, así que también supera a estos: se cierran juntos.
+    """
+    if target.pending:
+        return []
+    return [
+        c
+        for c in conflicts
+        if c is not target
+        and not c.pending
+        and c.fact.episode_id == target.fact.episode_id
+        and c.fact.valid_from == target.fact.valid_from
+        and c.fact.valid_to == target.fact.valid_to
+    ]
 
 
 def _build_fact(

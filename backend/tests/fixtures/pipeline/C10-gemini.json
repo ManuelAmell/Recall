@@ -1,0 +1,63 @@
+{
+  "_comment": "Salida real de gemini-3.5-flash-lite (2026-11-28): el objeto de birthday_is llega como '21 de mayo' / '12 de mayo' en vez de MM-DD.",
+  "episodes": [
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-03-10",
+      "content": "Mi cumpleaños es el 21 de mayo.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "birthday_is",
+            "cardinality": "one",
+            "object": "21 de mayo",
+            "object_is_entity": false,
+            "object_type": null,
+            "negated": false,
+            "statement": "El cumpleaños del usuario es el 21 de mayo.",
+            "evidence_quote": "Mi cumpleaños es el 21 de mayo.",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 1.0,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    },
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-11-25",
+      "content": "Me equivoqué antes: mi cumpleaños es el 12 de mayo, no el 21.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "birthday_is",
+            "cardinality": "one",
+            "object": "12 de mayo",
+            "object_is_entity": false,
+            "object_type": null,
+            "negated": false,
+            "statement": "El cumpleaños del usuario es el 12 de mayo.",
+            "evidence_quote": "mi cumpleaños es el 12 de mayo",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 1.0,
+            "is_correction": true
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    }
+  ]
+}
