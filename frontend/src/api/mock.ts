@@ -108,6 +108,11 @@ export function createMockApi(): RecallApi {
       reason: 'conflicts_with_trusted', corroborations: 0,
     })),
     metrics: async () => ({}),
+    factDetail: async (id) => {
+      const fact = current().find((entry) => entry.id === id)
+      if (!fact) throw new ApiError('Hecho no encontrado.', 404)
+      return { fact, sources: [fact.source], ops: [] }
+    },
     fact: async (id) => {
       const fact = current().find((entry) => entry.id === id)
       if (!fact) throw new ApiError('Hecho no encontrado.', 404)
@@ -158,6 +163,9 @@ export function createMockApi(): RecallApi {
       return { commit_id }
     },
     reset: async () => { reset() },
-    sleep: async () => ({ commit_id: append('sleep', 'Ciclo de sueño simulado', current()) }),
+    sleep: async () => ({
+      commit_id: append('sleep', 'Ciclo de sueño simulado', current()),
+      merged: 0, archived: 0, promoted: 0, summaries: 0, duration_ms: 1,
+    }),
   }
 }

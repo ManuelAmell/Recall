@@ -75,7 +75,11 @@ export function JudgeView({ onRemember, onRecall, onFactSelect }: JudgeViewProps
       {episodeError && <p className="view-notice view-notice--error" role="alert">{episodeError}</p>}
       {episode && <article className="view-notice" aria-live="polite">
         <p>{episode.duplicate ? "Este episodio ya estaba registrado." : "Episodio registrado."} <IdChip id={episode.commit_id} /></p>
-        {episode.failure_reason && <p className="view-notice view-notice--error">El episodio se guardó, pero no se pudieron extraer sus hechos.</p>}
+        {episode.failure_reason && <p className="view-notice view-notice--warn" role="status">
+          {episode.failure_reason === "extraction_failed"
+            ? "Aviso: el episodio se guardó, pero falló la extracción de hechos (extraction_failed)."
+            : `Aviso: el episodio se guardó con observación (${episode.failure_reason}).`}
+        </p>}
         {episode.injection_suspected && <p className="fact-status--rejected">Posible inyección detectada</p>}
         {episode.facts.length > 0 ? <ul className="view-list">{episode.facts.map((fact) =>
           <li className="episode-fact" key={fact.id}><StatusBadge status={fact.status} /> {fact.statement}</li>)}</ul>
