@@ -141,13 +141,14 @@ Recall/
 └── demo/                ← fixtures, caché LLM para modo offline, scripts del ataque
 ```
 
-## Capturas sugeridas
+## Panel de Recall
 
-1. **Grafo en vivo** con nodos coloreados por estado (activo, reemplazado, en disputa).
-2. **Deslizador de tiempo** en dos posiciones: antes y después de la mudanza del usuario.
-3. **Diff de commits**: un hecho cerrado en rojo, uno nuevo en verde y otro en disputa en ámbar.
-4. **Bandeja de disputas** con el hecho envenenado al lado del confiable y su fuente.
-5. **Métricas**: exactitud por categoría, tasa de éxito de ataques, latencia p50/p95 y tokens ahorrados.
+Vista de la mudanza y el diff del commit con datos simulados.
+
+![Grafo y diff del panel de Recall](docs/img/panel-recall.png)
+
+[Ver la bandeja de disputas](docs/img/disputa-recall.png) · [Arrancar el panel](frontend/README.md) · [Ejecutar el benchmark](benchmark/README.md)
+
 
 ## Documentación
 
@@ -180,7 +181,7 @@ En cumplimiento de las reglas 6.1.6 y 6.1.7 de las bases:
 
 ## Componentes de terceros
 
-FastAPI, Pydantic, SDK de MCP para Python, SDK de Anthropic (`anthropic`), rapidfuzz, rank-bm25, SQLite/FTS5, React, Vite y react-force-graph. Cada uno con su licencia original. Modelos: Claude (Anthropic) y, opcionalmente, modelos locales vía Ollama.
+FastAPI, Pydantic, SDK de MCP para Python, SDK de Anthropic (`anthropic`), rapidfuzz, SQLite/FTS5, React, Vite y react-force-graph. Cada uno con su licencia original. Modelos: Claude (Anthropic) y, opcionalmente, modelos locales vía Ollama.
 
 ## Licencia
 

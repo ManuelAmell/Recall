@@ -1,0 +1,265 @@
+.recall-view {
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.recall-view h3,
+.recall-view h4,
+.recall-view p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.recall-view h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.recall-view h4 {
+  font-size: 0.9375rem;
+  color: var(--text-dim);
+}
+
+.view-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.625rem;
+}
+
+.fact-metadata,
+.view-actions,
+.graph-controls,
+.graph-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.fact-status,
+.fact-id {
+  max-width: 100%;
+  display: inline-flex;
+  width: fit-content;
+  gap: 0.375rem;
+  align-items: baseline;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.fact-status--active { color: var(--c-active); }
+.fact-status--superseded,
+.fact-status--archived { color: var(--text-dim); }
+.fact-status--disputed { color: var(--c-disputed); }
+.fact-status--rejected { color: var(--c-rejected); }
+
+.fact-status {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  white-space: nowrap;
+}
+
+.fact-id {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.fact-id:hover {
+  color: var(--text);
+  border-color: var(--text-dim);
+}
+
+.fact-removed {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.diff-range,
+.dispute-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.diff-range label,
+.graph-controls > label:first-child,
+.view-form label,
+.view-field {
+  min-width: 0;
+  display: grid;
+  gap: 0.375rem;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}
+
+.recall-view :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.recall-view textarea {
+  min-height: 4rem;
+  resize: vertical;
+}
+
+.diff-row,
+.node-fact,
+.dispute-card,
+.view-notice,
+.recall-answer {
+  padding: 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 10px);
+  min-width: 0;
+}
+
+.diff-row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.diff-row > div,
+.node-fact,
+.node-fact-group,
+.dispute-card,
+.dispute-item,
+.view-form,
+.judge-view > div,
+.recall-answer {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.diff-symbol {
+  color: var(--c-active);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.diff-row--disputed .diff-symbol { color: var(--c-disputed); }
+.diff-row--rejected .diff-symbol { color: var(--c-rejected); }
+.diff-row--superseded .diff-symbol,
+.diff-row--archived .diff-symbol { color: var(--text-dim); }
+
+.dispute-item + .dispute-item {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.dispute-card {
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.dispute-card blockquote {
+  margin: 0;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 2px solid var(--border);
+  color: var(--text-dim);
+}
+
+.dispute-card dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.35rem 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.dispute-card dt { color: var(--text-dim); overflow-wrap: normal; }
+.dispute-card dd { margin: 0; }
+
+
+.judge-view > div { align-content: start; }
+.judge-view > div + div { border-top: 1px solid var(--border); padding-top: 1rem; }
+.view-form > button { justify-self: start; }
+.episode-fact { overflow-wrap: anywhere; }
+
+.view-notice {
+  display: grid;
+  gap: 0.375rem;
+  overflow-wrap: anywhere;
+}
+
+.view-notice--error {
+  color: var(--c-rejected);
+  border-color: color-mix(in srgb, var(--c-rejected) 45%, var(--border));
+}
+
+.graph-controls { align-items: end; padding: 0 1rem; }
+.graph-controls > label:first-child { flex: 1 1 14rem; }
+.graph-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+  min-height: 2.5rem;
+}
+
+.graph-stage {
+  min-width: 0;
+  min-height: 22rem;
+  overflow: hidden;
+  position: relative;
+  background-color: #111114;
+  background-image: radial-gradient(circle, #27272e 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 10px);
+}
+
+.graph-stage canvas { display: block; }
+
+.graph-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.625rem;
+  padding: 1.5rem;
+  text-align: center;
+  color: #ececf1;
+}
+
+.graph-empty p { color: #a0a0ab; }
+
+.demo-steps .button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.demo-steps kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0.1rem 0.15rem;
+  margin-inline-end: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  text-align: center;
+  color: var(--text-dim);
+  font-family: var(--mono);
+}
+
+@media (max-width: 570px) {
+  .dispute-pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+.graph-legend { padding: 0 1rem 0.75rem; }
