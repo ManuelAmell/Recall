@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "recall": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "backend", "recall-mcp"],
+      "env": {}
+    }
+  }
+}
