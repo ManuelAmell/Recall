@@ -154,11 +154,12 @@ def ingest(conn, episode, source, llm) -> IngestOutcome:
 ## 6. Qué falta
 
 - [ ] Prueba en vivo de `extract_facts` con API key (no la hubo durante la base).
-- [ ] N2 pipeline + inyección en `build_service` (C01 cierra Medellín, C07 queda en disputa, por REST).
-- [ ] N3 hito de escritura de punta a punta (12:30).
-- [ ] N4 retrieval + `POST /api/recall`.
-- [ ] N5 `/graph`, `/disputes`, `/disputes/{id}/resolve`, `/metrics`, `/demo/reset`, `/events`, `/sleep/run`, `PATCH /sources/{id}`.
-- [ ] N6 MCP (`recall-mcp`).
-- [ ] N7 `recall-seed demo` real (hoy solo migra y crea un commit `seed`) + `demo/fixtures/demo.db`.
+- [x] N2 pipeline + inyección en `build_service` (C01 cierra Medellín, C07 queda en disputa, por REST).
+- [x] N3 hito de escritura de punta a punta (12:30).
+- [x] N4 retrieval + `POST /api/recall`.
+- [x] N5 `/graph`, `/disputes`, `/disputes/{id}/resolve`, `/metrics`, `/demo/reset`, `/events`, `PATCH /sources/{id}`.
+- [ ] `/sleep/run` y ciclo de sueño (P1 en el plan; si no se hace, quitar el botón del panel).
+- [x] N6 MCP (`recall-mcp`).
+- [x] N7 `recall-seed demo` real (hoy solo migra y crea un commit `seed`) + `demo/fixtures/demo.db`.
 - [ ] N8 grabar `demo/fixtures/llm-cache` con `record` sobre el guion completo.
 - [ ] N9 corrida del benchmark con Recall real.

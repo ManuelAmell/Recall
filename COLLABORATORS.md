@@ -110,7 +110,7 @@ Merge a `main` en cada sincronización. Si alguien se bloquea más de 15 min, lo
 
 | Persona | Hecho | En curso | Bloqueado por |
 |---|---|---|---|
-| Manuel | — | M1 | — |
-| nosedimetu | — | N1 | — |
+| Manuel | M1–M9 (base) + N2, N4, N5, N6 y N7 adelantados con agentes, todo en `develop` (243 tests) | — | — |
+| nosedimetu | — | N1 (calibrar `extract_facts` con API key), N8 (grabar caché) | API key en `.env` |
 | Carly | — | C1 | — |
 | Howard | — | H1 | — |
