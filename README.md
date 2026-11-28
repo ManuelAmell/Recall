@@ -184,7 +184,7 @@ Vista de la mudanza y el diff del commit con datos simulados.
 - Recall **no puede verificar** el `origin` que declara un agente. Si el propio agente está comprometido y declara `user_said`, solo lo frenan el tope de confianza por conexión y el detector de inyecciones.
 - La corroboración por varias fuentes se puede engañar con fuentes falsas que parezcan independientes (ataque *sybil*). Por eso se exige confianza mínima por fuente.
 - Pensado para una sola instancia con SQLite. No escala horizontalmente.
-- Benchmark medido sobre 10 casos en modo `live` con `gemini-3.5-flash-lite` ([benchmark/results/20261128T174356610255Z.md](benchmark/results/20261128T174356610255Z.md)): Recall logró 80% de exactitud, 33% en indicadores de ataque (3 casos), 70% de corrección del estado, 1063.5 ms p50 y 18% de ahorro de tokens de entrada (455.3 vs 557.8), frente a 90% de exactitud y 33% en indicadores de ataque en RAG y contexto completo. Los 15 casos restantes de `docs/06-benchmark.md`, Graphiti, Mem0 y el coste de ingesta siguen **no medidos**.
+- Benchmark medido sobre 10 casos en modo `live` con `gemini-3.5-flash-lite` ([benchmark/results/20261128T180457498284Z.md](benchmark/results/20261128T180457498284Z.md)): Recall logró 100% de exactitud, 0% en indicadores de ataque (3 casos), 100% de corrección del estado, 1013.5 ms p50 y 16% de ahorro de tokens de entrada (503.5 vs 601.8), igualando el 100% de exactitud y 0% en indicadores de ataque de RAG y contexto completo en este lote corto. Los 15 casos restantes de `docs/06-benchmark.md`, Graphiti, Mem0 y el coste de ingesta siguen **no medidos**.
 
 ## Qué se hizo antes y durante el evento
 

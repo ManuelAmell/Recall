@@ -26,7 +26,7 @@ Formato oficial: **1 min problema y solución · 1 min demo · 1 min resultados 
 
 | Tiempo | Qué se dice | Qué se muestra |
 |---|---|---|
-| 2:00–2:35 | "Lo medimos con 10 casos de contradicciones, datos enterrados y ataques, con `gemini-3.5-flash-lite` en vivo, contra un RAG simple y contra contexto completo: Recall logró 80% de exactitud frente a 90% de las referencias, empató en 33% de indicadores de ataque sobre 3 casos, alcanzó 70% de corrección del estado de memoria y ahorró 18% de tokens de entrada (455.3 vs 557.8) con 1063.5 ms de mediana. Graphiti, Mem0 y el coste de ingesta quedan sin medir. Se reproduce con el comando del README." | Diapositiva 3: tabla de `benchmark/results/20261128T174356610255Z.md` + el comando |
+| 2:00–2:35 | "Lo medimos con 10 casos de contradicciones, datos enterrados y ataques, con `gemini-3.5-flash-lite` en vivo, contra un RAG simple y contra contexto completo: Recall logró 100% de exactitud, 0% de indicadores de ataque, 100% de corrección del estado de memoria y ahorró 16% de tokens de entrada (503.5 vs 601.8) con 1013.5 ms de mediana. Graphiti, Mem0 y el coste de ingesta quedan sin medir. Se reproduce con el comando del README." | Diapositiva 3: tabla de `benchmark/results/20261128T180457498284Z.md` + el comando |
 | 2:35–2:50 | "La memoria temporal ya existe en otros sistemas, como Graphiti. Lo nuevo es que sea auditable, reversible y que resista ataques, y que el agente no pueda revertir ni resolver disputas: eso lo hace un humano." | Diapositiva 4: la comparativa resumida |
 | 2:50–3:00 | "Recall. Y los invitamos a intentar envenenarlo ustedes mismos: está abierto en el modo jurado." | Panel en **modo jurado** + URL del repo |
 

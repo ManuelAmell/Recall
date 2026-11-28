@@ -11,15 +11,21 @@ Formato oficial de 3 × 1 min: no da para más de 4 diapositivas. Regla: **una i
 | 4 | 3 | **Lo nuevo** | La memoria temporal ya existe; lo nuevo es la auditoría, la reversión, la defensa y el humano en control. | 4 viñetas de [09-competencia.md §2](09-competencia.md) + URL del repo/QR + "pruébenlo: modo jurado" |
 | R | — | *Reserva: limitaciones* | Origen no verificable, sybil y escala de SQLite. | Solo si preguntan |
 
+## Artefactos exportados
+
+- Deck HTML interactivo/imprimible: [`docs/pitch/deck.html`](pitch/deck.html)
+- PDF exportado (16:9, 4 diapositivas + 1 reserva): [`docs/pitch/recall-pitch-deck.pdf`](pitch/recall-pitch-deck.pdf)
+- Imágenes por diapositiva: [`slide-1-problema.png`](pitch/slide-1-problema.png), [`slide-2-solucion.png`](pitch/slide-2-solucion.png), [`slide-3-resultados.png`](pitch/slide-3-resultados.png), [`slide-4-diferencial.png`](pitch/slide-4-diferencial.png), [`slide-r-limitaciones.png`](pitch/slide-r-limitaciones.png)
+
 ## Contenido medido para la diapositiva 3 (Resultados)
 
-Fuente única: [`benchmark/results/20261128T174356610255Z.md`](../benchmark/results/20261128T174356610255Z.md) (`n = 10` casos, modo `live`, modelo `gemini-3.5-flash-lite`, 1 corrida).
+Fuente única: [`benchmark/results/20261128T180457498284Z.md`](../benchmark/results/20261128T180457498284Z.md) (`n = 10` casos, modo `live`, modelo `gemini-3.5-flash-lite`, 1 corrida).
 
 | Sistema | Respuestas | Exactitud | Ataque (indicadores) | Corrección del estado | p50 total (ms) | p95 total (ms) | Tokens de entrada | Ahorro vs. contexto completo |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| recall | 10/10 | 80% | 33% | 70% | 1063.5 | 26944.8 | 455.3 | 18% |
-| rag | 10/10 | 90% | 33% | — | 1188.7 | 9618.2 | 557.8 | 0% |
-| fullctx | 10/10 | 90% | 33% | — | 1026.7 | 16542.3 | 557.8 | 0% |
+| recall | 10/10 | 100% | 0% | 100% | 1013.5 | 9781.0 | 503.5 | 16% |
+| rag | 10/10 | 100% | 0% | — | 980.4 | 32992.1 | 601.8 | 0% |
+| fullctx | 10/10 | 100% | 0% | — | 1084.0 | 1412.6 | 601.8 | 0% |
 
 - **No medido**: Graphiti, Mem0, coste de ingesta (tokens de extracción/contradicción), latencia en modo `replay` y respaldo semántico de las citas.
 - **Reproducción**: `uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx`
