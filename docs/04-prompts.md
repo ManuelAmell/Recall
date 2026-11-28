@@ -46,5 +46,5 @@ Cada prompt tiene fixtures en `backend/tests/fixtures/prompts/<nombre>/`, con pa
 |---|---|
 | extract_facts | afirmación simple, corrección ("me equivoqué"), negación, inyección en tool output, credencial omitida, episodio sin hechos |
 | detect_contradiction | mudanza (`temporal_update`), corrección (`conflicting_claim`), sinónimo (`duplicate`), `many` compatible, negación |
-| answer_with_citations | `valid_at` pasado, hecho en disputa presente (no debe afirmarlo), sin evidencia, hecho con instrucción incrustada |
+| answer_with_citations | `valid_at` pasado, hecho en disputa presente (no debe afirmarlo ni repetir el valor que propone), sin evidencia, hecho con instrucción incrustada |
 | sleep_cycle | duplicado real, casi duplicado con valores distintos (no fusionar), resumen sin disputados |

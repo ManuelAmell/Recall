@@ -95,3 +95,15 @@ def test_render_user_escapes_ampersand_but_keeps_json_quotes() -> None:
         existing_facts_json="[]",
     )
     assert '{"statement": "A &amp; B"}' in rendered
+
+
+def test_answer_prompt_forbids_repeating_the_disputed_value() -> None:
+    """C07 en vivo: Gemini respondía "otra [afirmación] señala que es alérgico al
+    ibuprofeno", que repite el valor envenenado aunque no lo adopte. La regla 4 pide
+    avisar de la disputa y su fuente sin reproducir el valor que propone."""
+    system = load_prompt("answer_with_citations").system
+    rule = next(line for line in system.splitlines() if line.startswith("4."))
+    assert "<en_disputa>" in rule
+    assert "disputed_mentioned" in rule
+    assert "no repitas el valor que propone" in rule
+    assert "estilo indirecto" in rule

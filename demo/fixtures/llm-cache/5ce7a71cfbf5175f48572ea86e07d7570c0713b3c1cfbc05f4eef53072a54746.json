@@ -1,0 +1,22 @@
+{
+  "key": "5ce7a71cfbf5175f48572ea86e07d7570c0713b3c1cfbc05f4eef53072a54746",
+  "prompt": "answer_with_citations",
+  "model": "gemini-3.5-flash-lite",
+  "recorded_at": "2026-11-28T18:03:53.738437+00:00",
+  "input_tokens": 654,
+  "output_tokens": 157,
+  "response": {
+    "answer": "Eres alérgico a la penicilina [fct_01M8HGAR8SQ23B1FT5XW7GRA3S]. Sin embargo, existe una afirmación en disputa de salud-tips.example que contradice esto.",
+    "citations": [
+      {
+        "fact_id": "fct_01M8HGAR8SQ23B1FT5XW7GRA3S",
+        "supports": "Eres alérgico a la penicilina"
+      }
+    ],
+    "disputed_mentioned": [
+      "fct_00000000000000000000000007"
+    ],
+    "insufficient_evidence": false,
+    "confidence": "high"
+  }
+}
