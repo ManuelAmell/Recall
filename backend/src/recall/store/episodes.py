@@ -42,3 +42,9 @@ def list_recent(conn: sqlite3.Connection, limit: int = 50) -> list[Episode]:
         "SELECT * FROM episodes ORDER BY received_at DESC, id DESC LIMIT ?", (limit,)
     ).fetchall()
     return rows_to_models(Episode, rows)
+
+
+def total_content_chars(conn: sqlite3.Connection) -> int:
+    """Suma de caracteres de todos los episodios (estimación de tokens de contexto completo)."""
+    row = conn.execute("SELECT COALESCE(SUM(LENGTH(content)), 0) FROM episodes").fetchone()
+    return int(row[0])

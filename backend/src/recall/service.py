@@ -34,6 +34,9 @@ from recall.domain.models import (
 )
 from recall.domain.policy import MCP_MAX_TRUST_DEFAULT, effective_trust
 from recall.llm.gateway import LLMGateway
+from recall.retrieval.answer import RecallAnswer
+from recall.retrieval.answer import answer as retrieval_answer
+from recall.retrieval.search import search_facts as retrieval_search_facts
 from recall.store import commits as commit_store
 from recall.store import entities as entity_store
 from recall.store import episodes as episode_store
@@ -315,6 +318,38 @@ class RecallService:
         if found is None:
             raise NotFoundError(f"commit no encontrado: {commit_id}", {"commit_id": commit_id})
         return found
+
+    # --- recuperación (N4: delegan en `retrieval/`) ---
+
+    def recall(
+        self,
+        question: str,
+        valid_at: str | None = None,
+        as_of_commit: str | None = None,
+        max_facts: int = 20,
+    ) -> RecallAnswer:
+        """Responde con citas validadas usando solo la memoria (= `recall`)."""
+        if as_of_commit is not None:
+            self._require_commit(as_of_commit)
+        return retrieval_answer(
+            self.conn,
+            self.llm,
+            question,
+            valid_at=valid_at,
+            as_of_commit=as_of_commit,
+            max_facts=max_facts,
+            write_lock=self._write_lock,
+        )
+
+    def search_facts(
+        self,
+        query: str,
+        entity: str | None = None,
+        status: Sequence[str] | None = None,
+        limit: int = 20,
+    ) -> list[Fact]:
+        """Búsqueda sin LLM (= `search_facts`). Por defecto solo hechos activos."""
+        return retrieval_search_facts(self.conn, query, entity, status, limit)
 
 
 def _parse_origin(origin: Origin | str) -> Origin:
