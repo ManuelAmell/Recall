@@ -173,7 +173,8 @@ def _ask_llm(
 ) -> RecallAnswer:
     sources = _load_sources(conn, [*retrieval.facts, *retrieval.disputed])
     variables = {
-        "now": utc_now_iso(),
+        # Solo la fecha: con hora y segundos la clave de replay cambiaría en cada consulta.
+        "now": utc_now_iso()[:10],
         "valid_at_or_null": valid_at or "null",
         "facts_as_lines": _block(fact_line(f, sources.get(f.source_id)) for f in retrieval.facts),
         "disputed_as_lines": _block(
