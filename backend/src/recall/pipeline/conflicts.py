@@ -79,11 +79,15 @@ def classify_deterministic(
             conflicts.append(cand)
         else:
             ambiguous.append(cand)
-    if new.is_correction and candidates:
+    prior = [c for c in candidates if not c.pending and not c.negated]
+    if new.is_correction and prior:
         # Una corrección ("en realidad", "me equivoqué") contradice el valor vigente del
         # mismo sujeto/predicado aunque el predicado sea `many` (p. ej. la web que dice que
-        # la alergia "real" es otra). Se resuelve aquí, sin depender del LLM.
-        return _Partial(duplicate_of=None, conflicts=tuple(candidates), ambiguous=())
+        # la alergia "real" es otra). Se resuelve aquí, sin depender del LLM. Solo cuenta
+        # lo que ya estaba guardado: los hechos de este mismo episodio (p. ej. su propia
+        # negación) no son el valor que se corrige.
+        extra = [c for c in prior if c not in conflicts]
+        return _Partial(duplicate_of=None, conflicts=(*conflicts, *extra), ambiguous=())
     return _Partial(duplicate_of=None, conflicts=tuple(conflicts), ambiguous=tuple(ambiguous))
 
 
