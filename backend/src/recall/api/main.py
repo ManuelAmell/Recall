@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from recall.api.errors import register_error_handlers
 from recall.api.routes import router
+from recall.api.routes_recall import router as recall_router
 from recall.api.settings import ApiSettings, get_api_settings
 from recall.llm.gateway import LLMGateway
 from recall.pipeline import ingest
@@ -62,6 +63,7 @@ def create_app(
     )
     register_error_handlers(app)
     app.include_router(router)
+    app.include_router(recall_router)
     return app
 
 
