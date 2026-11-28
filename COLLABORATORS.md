@@ -1,0 +1,116 @@
+# Colaboradores y reparto de tareas
+
+Desarrollo: **10:40–12:30** y **13:00–14:30** · Congelación: **14:00** · Entrega en ByteArena: **14:50**.
+Plan detallado: [docs/05-plan-de-trabajo.md](docs/05-plan-de-trabajo.md). Reglas: [docs/00-reglas-hackathon.md](docs/00-reglas-hackathon.md).
+
+## Equipo
+
+| Persona | Rol | Carga | Áreas (carpetas) | Equivale en el plan a |
+|---|---|---|---|---|
+| **Manuel (+ Claude)** | Base sólida y arquitectura | Alta **hasta el handoff** | `pyproject`, `domain/`, `store/`, `versioning/`, `llm/`, esqueleto de `api/` | Primera mitad de A + gateway de B |
+| **nosedimetu** | Backend e IA: **dueño del producto tras el handoff** | 🔴 Máxima | `pipeline/`, `retrieval/`, `mcp/`, `api/` (resto), seed de demo, caché LLM | Resto de A + B |
+| **Carly** | Frontend + baselines del benchmark | 🟠 Alta | `frontend/`, `benchmark/` | C + parte técnica de D |
+| **Howard** | Pitch, presentación y entrega | 🟢 Enfocada | `docs/07-09`, diapositivas, vídeo, ByteArena | Parte de comunicación de D |
+
+> Manuel no estará todo el proyecto: la base se entrega **probada y documentada** para que nosedimetu continúe sin depender de él. Hora de salida de Manuel: **__:__** (rellenar).
+
+---
+
+## Manuel (+ Claude): base sólida, de 10:40 al handoff
+
+Objetivo: que cuando se vaya, el resto solo tenga que **añadir funciones encima de cimientos que ya funcionan y están testeados**.
+
+| # | Tarea | Hecho cuando |
+|---|---|---|
+| M1 | `backend/pyproject.toml` (uv, ruff, pytest) con los scripts `recall-api`, `recall-mcp` y `recall-seed` | `uv sync && uv run pytest` en verde |
+| M2 | `001_init.sql` + inicialización de SQLite (WAL, FK, FTS5) | Los tests crean una BD en memoria |
+| M3 | `domain/`: modelos Pydantic (frozen), enums y errores | Coinciden con [docs/03 §3](docs/03-api-mcp.md) |
+| M4 | **`domain/policy.py` con TDD**: casos C07, C08, C09 y C10 como tests unitarios | Tests en verde |
+| M5 | `store/`: repositorios (sources, episodes, entities, facts, commits) con SQL parametrizado | Tests de integración en verde |
+| M6 | **`versioning/`**: `commit(ops)`, `diff(a, b)` y `revert(c)` con detección de conflicto (TDD) | Test: revertir el commit del ataque deja la BD como antes |
+| M7 | `llm/`: gateway con modos `live`, `record` y `replay`, más `schemas.py` | Una llamada real a `claude-sonnet-5-5` devuelve JSON validado |
+| M8 | `api/`: app FastAPI con `/health`, `POST /episodes` (stub que crea un commit) y `GET /diff` | `curl` funciona |
+| M9 | **Handoff** (15 min con nosedimetu): recorrido del código, cómo correr los tests y qué falta | Checklist de handoff marcado |
+
+### Checklist de handoff
+- [ ] `main` arranca y `uv run pytest` está en verde
+- [ ] `.env` de nosedimetu funcionando con la API key
+- [ ] nosedimetu ejecutó `POST /episodes` y vio el commit en `/diff`
+- [ ] Lista de lo que falta, escrita en la sección "Estado" de este archivo
+- [ ] Manuel sigue disponible por chat para dudas (sí/no): ___
+
+---
+
+## nosedimetu: backend e IA (máxima carga)
+
+Antes del handoff trabaja en lo que **no depende de la base** (prompts y pipeline contra interfaces). Después, es el dueño del backend.
+
+| # | Tarea | Desde | Hecho cuando |
+|---|---|---|---|
+| N1 | Prompt (a) `extract_facts` funcionando sobre los episodios de C01, C07 y C08 (script suelto mientras no está el gateway) | 10:40 | JSON válido y `injection_suspected=true` en C08 |
+| N2 | `pipeline/`: extracción → resolución de entidades → **regla determinista de contradicción** (cardinalidad `one` + `negated`) → `policy.decide` → `versioning.commit` | 11:30 | C01 cierra Medellín y C07 queda en disputa, **por REST** |
+| N3 | 🏁 **Hito 12:30**: escritura de punta a punta | 12:30 | Si no se cumple → recorte de emergencia (docs/05) |
+| N4 | `retrieval/`: entidades + FTS5 + prompt (c) + **validación de citas** + `query_log` | 13:00 | `/recall` responde con `[fct_…]` válidos |
+| N5 | `api/`: `/graph`, `/recall`, `/disputes`, `/disputes/{id}/resolve`, `/commits`, `/metrics`, `/demo/reset` | 13:00 | Carly los consume sin mocks |
+| N6 | `mcp/`: `remember`, `recall` y `list_disputes` (FastMCP) y prueba en Claude Code | 13:20 | `/mcp` muestra las 3 tools y funcionan |
+| N7 | Seed de demo (`recall-seed demo`) + `demo/fixtures/demo.db` | 13:30 | `/demo/reset` restaura el estado del guion |
+| N8 | Grabar el caché LLM (`RECALL_LLM_MODE=record`) del guion completo | 14:00 | La demo corre en `replay` sin wifi |
+| N9 | Apoyar a Carly con la corrida final del benchmark (Recall real) | 14:00 | Hay resultados en `benchmark/results/` |
+
+---
+
+## Carly: frontend + baselines (carga alta)
+
+Trabaja con **mocks desde el minuto 1** (el contrato ya está en docs/03). No espera a nadie.
+
+| # | Tarea | Desde | Hecho cuando |
+|---|---|---|---|
+| C1 | `frontend/`: Vite + React + TS strict, `tokens.css` (tema oscuro), layout de [DESIGN.md](DESIGN.md), `api/types.ts` y mocks | 10:40 | `npm run dev` muestra el layout con mocks |
+| C2 | `DiffView` + `ConfirmButton` de revert + `DisputeInbox` (tarjetas lado a lado) | 11:10 | Se ven con mocks |
+| C3 | `GraphView` (`react-force-graph-2d`) con colores y estilos por estado | 11:50 | Grafo con mocks |
+| C4 | **Baselines del benchmark**: `benchmark/baselines/rag_bm25.py` (top-5) y `fullctx.py`, usando el prompt (c) | 12:00 | Responden los 10 casos de `cases.jsonl` |
+| C5 | **Modo jurado**: caja "Añadir episodio (con origen)" + caja "Preguntar" | 13:00 | Funciona contra la API real |
+| C6 | Conectar todo a la API real + polling de `/events` + estados de error | 13:00 | Sin mocks |
+| C7 | `benchmark/runner/`: correr los 3 sistemas, `must_contain`/`must_not_contain` y `report.py` → tabla Markdown | 13:20 | **Corrida 1 a las 13:40** |
+| C8 | `DemoPanel` con los pasos 1–3 del guion | 13:40 | El operador hace la demo con teclas |
+| C9 | Capturas para el README y las diapositivas | 14:00 | Capturas en `docs/img/` |
+
+---
+
+## Howard: pitch, presentación y entrega
+
+Howard es la **voz del proyecto** y el responsable de que se entregue a tiempo. No programa.
+
+| # | Tarea | Hasta | Hecho cuando |
+|---|---|---|---|
+| H1 | Leer [README](README.md), [docs/07-guion-demo.md](docs/07-guion-demo.md) y [docs/08-pitch-deck.md](docs/08-pitch-deck.md). Preguntar todo lo que no se entienda **ahora** | 11:00 | Puede explicar Recall en 30 s |
+| H2 | **Diapositivas 1, 2 y 4** (problema, solución, qué es nuevo) | 12:00 | Deck v1 |
+| H3 | **Verificar la competencia**: confirmar o descartar las celdas "por verificar" de [docs/09](docs/09-competencia.md) con fuentes oficiales y anotar las URL | 12:30 | Tabla §3 con fuentes. Lo no verificado no se usa en el deck |
+| H4 | Practicar el guion de 3 × 1 min **en voz alta** con cronómetro (sin demo real, con capturas de mocks) | 13:30 | Cada bloque en ≤ 60 s |
+| H5 | Preparar las respuestas a las preguntas probables (docs/07) | 13:30 | Las dice sin leer |
+| H6 | **Diapositiva 3 (resultados)** con la tabla que genera el runner de Carly. **Ninguna cifra a mano** | 14:10 | Cifras = archivo de `benchmark/results/` |
+| H7 | Ensayo general con el operador (×2) + **grabar el vídeo de respaldo** | 14:30 | Vídeo guardado y abierto en otra pestaña |
+| H8 | **Entrega en ByteArena**: nombre, descripción (borrador en docs/00 §6), URL del repo (verificada en incógnito) y evidencia (resultados, tests, vídeo) | **14:45** | Confirmación de envío |
+| H9 | Presentar en el Demo Day | 14:50+ | Sin pasarse de los 3 min |
+
+---
+
+## Sincronizaciones (3 min, de pie)
+
+| Hora | Pregunta clave |
+|---|---|
+| 11:30 | ¿La base (M1–M5) va a tiempo? ¿Carly tiene el layout? |
+| 12:30 | **¿Hito 1 cumplido?** Si no → recorte de emergencia |
+| 13:40 | ¿Corrida 1 del benchmark? ¿Panel conectado? ¿MCP? |
+| 14:00 | **Congelación de funciones.** Solo bugs y demo |
+
+Merge a `main` en cada sincronización. Si alguien se bloquea más de 15 min, lo dice.
+
+## Estado (actualizar en cada sincronización)
+
+| Persona | Hecho | En curso | Bloqueado por |
+|---|---|---|---|
+| Manuel | — | M1 | — |
+| nosedimetu | — | N1 | — |
+| Carly | — | C1 | — |
+| Howard | — | H1 | — |

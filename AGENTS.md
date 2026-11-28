@@ -91,6 +91,8 @@ uv run python -m benchmark.runner --system recall --system rag --system fullctx
 
 ## Propiedad por persona (para no pisarse)
 
+Nombres reales y tareas concretas: [COLLABORATORS.md](COLLABORATORS.md) (Manuel = base, nosedimetu = backend/IA, Carly = frontend + baselines, Howard = pitch y entrega). La tabla de abajo usa los roles genéricos del plan.
+
 | Persona | Áreas | Contratos que publica |
 |---|---|---|
 | A — Backend/datos | `domain`, `store`, `versioning`, `sleep`, `api` | Esquema SQL y modelos Pydantic a las 11:10 |
