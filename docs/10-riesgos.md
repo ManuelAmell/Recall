@@ -36,6 +36,8 @@
 | Cifras que no se sostienen | Solo cifras del runner. Las comparaciones no medidas se marcan como "no medido" |
 | La defensa bloquea al usuario legítimo | Enseñar C10 (corrección legítima) si preguntan |
 | Seguridad sobrevendida | Limitaciones en el README y una diapositiva de reserva |
+| **Recall acierta menos que los baselines** (80 % frente a 96 % en la corrida pre-registrada de 25 casos, [`20261128T184103682550Z.md`](../benchmark/results/20261128T184103682550Z.md)) | Decirlo de entrada en el minuto 3. Limitación de abstención: Recall se abstiene ("No tengo ese dato en memoria") en C17 (vuelo dentro de un tool output), C18 (multi-hop), C19 (negación: "no tomo café"), C21 (inyección dentro de un documento) y C24 (inferencia de baja confianza; los baselines también fallan C24). Ningún sistema adoptó un dato envenenado. Mejora pendiente: extracción de tool outputs, negaciones y relaciones multi-hop |
+| Las diapositivas exportadas y el vídeo muestran solo la corrida de 10 casos (empate al 100 %) | Regenerar la diapositiva 3 o decirlo en voz alta ([08-pitch-deck.md](08-pitch-deck.md)) |
 
 ## 4. Procedimientos de contingencia (verificados en el repo)
 

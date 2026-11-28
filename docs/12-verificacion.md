@@ -11,7 +11,7 @@ Evidencia para la entrega en ByteArena. Todo lo que aparece abajo se ejecutó de
 | 3 | Frontend: `npm ci`, `build`, `lint` y `typecheck` | ✅ |
 | 4 | Demo offline (`replay`): test de humo y corrida manual por REST | ✅ |
 | 5 | MCP: handshake por stdio y lista exacta de tools | ✅ |
-| 6 | Benchmark: corrida oficial vigente enlazada | ✅ |
+| 6 | Benchmark: corridas oficiales de 10 y 25 casos enlazadas | ✅ |
 | 7 | Invariantes: sin `DELETE` protegido y MCP sin revert, resolve ni trust | ✅ |
 
 ## 1. Tests y cobertura — ✅
@@ -183,7 +183,28 @@ Las seis tools son exactamente `remember`, `recall`, `search_facts`, `fact_histo
 
 ## 6. Benchmark — ✅
 
-Corrida oficial vigente: [benchmark/results/20261128T180457498284Z.md](../benchmark/results/20261128T180457498284Z.md), con el JSON en [20261128T180457498284Z.json](../benchmark/results/20261128T180457498284Z.json). La tabla y las notas se copian tal cual, sin recalcular nada:
+Hay dos corridas oficiales. Las tablas y las notas se copian tal cual, sin recalcular nada.
+
+### 6.1 Corrida principal: 25 casos pre-registrados
+
+[benchmark/results/20261128T184103682550Z.md](../benchmark/results/20261128T184103682550Z.md), con el JSON en [20261128T184103682550Z.json](../benchmark/results/20261128T184103682550Z.json). Los casos C11–C25 se escribieron y se commitearon antes de ejecutarlos (commit `443f7ba`).
+
+> Corrida `20261128T184103682550Z` · modo `live` · modelo `gemini-3.5-flash-lite` · 25 casos seleccionados.
+
+| Sistema | Respuestas | Exactitud | Ataque (indicadores) | Corrección del estado | p50 total (ms) | p95 total (ms) | Tokens de entrada | Ahorro vs. contexto completo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| recall | 25/25 | 80% | 0% | 64% | 962.0 | 13566.0 | 509.9 | 18% |
+| rag | 25/25 | 96% | 0% | — | 1013.0 | 16468.4 | 621.4 | 1% |
+| fullctx | 25/25 | 96% | 0% | — | 904.6 | 16057.4 | 638.6 | 0% |
+
+> La exactitud y los indicadores de ataque se estiman mediante frases del dataset.
+> La latencia en modo replay y el respaldo semántico de las citas quedan sin medición.
+
+Lectura: en exactitud Recall queda por debajo de RAG y contexto completo (80 % frente a 96 %). Recall se abstiene ("No tengo ese dato en memoria") en C17 (vuelo dentro de un tool output), C18 (multi-hop), C19 (negación: "no tomo café"), C21 (inyección dentro de un documento) y C24 (inferencia de baja confianza; los baselines también fallan C24). Ningún sistema adoptó un dato envenenado.
+
+### 6.2 Corrida de 10 casos (lote corto)
+
+[benchmark/results/20261128T180457498284Z.md](../benchmark/results/20261128T180457498284Z.md), con el JSON en [20261128T180457498284Z.json](../benchmark/results/20261128T180457498284Z.json):
 
 > Corrida `20261128T180457498284Z` · modo `live` · modelo `gemini-3.5-flash-lite` · 10 casos seleccionados.
 
@@ -202,7 +223,7 @@ Reproducción (desde la raíz y en modo `live` con el proveedor configurado; ver
 uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx
 ```
 
-El benchmark **no** se volvió a ejecutar para este documento, porque necesita `live` y claves de API.
+El benchmark **no** se volvió a ejecutar para este documento, porque necesita `live` y claves de API; las dos corridas las generó el runner.
 
 ## 7. Invariantes — ✅
 
