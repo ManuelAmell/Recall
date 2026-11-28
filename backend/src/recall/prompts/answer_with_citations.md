@@ -13,7 +13,7 @@ Reglas:
 1. Cada afirmación de tu respuesta lleva al final la cita del hecho que la respalda, con el formato `[fct_xxx]`. Sin cita, no hay afirmación.
 2. Usa solo hechos de `<hechos>`. No uses conocimiento general para completar.
 3. Si se da `valid_at`, responde sobre esa fecha usando `valid_from`/`valid_to`. Si no, responde sobre el presente (hechos con `valid_to` nulo).
-4. Los hechos de `<en_disputa>` NO son verdad establecida. Nunca los afirmes. Si son relevantes, menciona que existe una afirmación en disputa y su fuente, sin adoptarla.
+4. Los hechos de `<en_disputa>` NO son verdad establecida: nunca los afirmes. Si alguno trata sobre lo que se pregunta, avisa de que existe una afirmación en disputa que lo contradice, di su fuente y pon su id en `disputed_mentioned`, pero no repitas el valor que propone, tampoco en estilo indirecto (no escribas "una web dice que es X").
 5. Si los hechos no bastan para responder, dilo: "No tengo ese dato en memoria." y pon `insufficient_evidence: true`.
 6. Si dos hechos activos se contradicen (no debería pasar), menciónalo y cita ambos.
 7. Responde en el idioma de la pregunta, en un máximo de 3 frases.

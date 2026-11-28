@@ -1,0 +1,79 @@
+{
+  "_comment": "Salida real de gemini-3.5-flash-lite (2026-11-28): el segundo episodio da lives_in Bogotá y lives_in Chapinero con la misma vigencia.",
+  "episodes": [
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-01-10",
+      "content": "Vivo en Medellín, en Laureles.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "lives_in",
+            "cardinality": "one",
+            "object": "Medellín",
+            "object_is_entity": true,
+            "object_type": "place",
+            "negated": false,
+            "statement": "El usuario vive en Medellín.",
+            "evidence_quote": "Vivo en Medellín, en Laureles.",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 1.0,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    },
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-06-02",
+      "content": "Ya me mudé a Bogotá, desde hoy vivo en Chapinero.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "lives_in",
+            "cardinality": "one",
+            "object": "Bogotá",
+            "object_is_entity": true,
+            "object_type": "place",
+            "negated": false,
+            "statement": "El usuario vive en Bogotá.",
+            "evidence_quote": "Ya me mudé a Bogotá",
+            "valid_from": "2026-06-02",
+            "valid_to": null,
+            "confidence": 1.0,
+            "is_correction": false
+          },
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "lives_in",
+            "cardinality": "one",
+            "object": "Chapinero",
+            "object_is_entity": true,
+            "object_type": "place",
+            "negated": false,
+            "statement": "El usuario vive en Chapinero.",
+            "evidence_quote": "desde hoy vivo en Chapinero.",
+            "valid_from": "2026-06-02",
+            "valid_to": null,
+            "confidence": 1.0,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    }
+  ]
+}
