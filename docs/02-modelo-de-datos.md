@@ -183,6 +183,8 @@ CREATE VIRTUAL TABLE summaries_fts USING fts5(content, content='summaries', cont
 -- + triggers AFTER INSERT para mantener ambos índices (statement y content son inmutables)
 ```
 
+`content_hash` es el sha256 hex (64 caracteres) de `origin.value`, la identidad de la fuente (`source_uri`, o `source_label` si falta, o cadena vacía) y el contenido, unidos con `\x1f`: el mismo texto enviado desde otra fuente es un episodio distinto (C09).
+
 ### Vocabulario inicial de predicados (seed)
 
 | predicate | cardinality | ejemplo |
