@@ -4,10 +4,10 @@ Hay dos superficies sobre el mismo `RecallService`:
 
 | Superficie | Quién la usa | Puede modificar la memoria… |
 |---|---|---|
-| **MCP** (`recall-mcp`, stdio o HTTP) | Agentes de IA | Solo **añadir** episodios. Nunca revertir, resolver disputas ni tocar la confianza |
+| **MCP** (`recall-mcp`, stdio) | Agentes de IA | Solo **añadir** episodios. Nunca revertir, resolver disputas ni tocar la confianza |
 | **REST** (`/api/*`, FastAPI en `:8000`) | Panel y benchmark | Todo, incluidas las operaciones de humanos |
 
-Errores en ambas: `{"error": {"code": "string", "message": "string", "details": {}}}`. Códigos: `validation_error`, `not_found`, `revert_conflict`, `llm_unavailable` e `injection_blocked` (informativo, no es un fallo).
+Errores en ambas: `{"error": {"code": "string", "message": "string", "details": {}}}`. Códigos reales: `validation_error` (422), `not_found` (404), `revert_conflict` (409), `llm_unavailable` (503), `llm_replay_miss` (503), `llm_invalid_output` (502) y `forbidden` (403, solo `POST /demo/reset`). La sospecha de inyección no es un error: se devuelve `injection_suspected: true` y el hecho afectado queda `rejected`.
 
 ---
 
@@ -34,6 +34,8 @@ Salida:
   "commit_id": "cmt_01JDX7Q",
   "episode_id": "epi_01JDX7P",
   "injection_suspected": false,
+  "duplicate": false,
+  "failure_reason": null,
   "facts": [
     {"id": "fct_A2", "statement": "El usuario vive en Bogotá", "status": "active", "confidence": 0.855},
     {"id": "fct_A1", "statement": "El usuario vive en Medellín", "status": "superseded",
@@ -41,6 +43,8 @@ Salida:
   ]
 }
 ```
+
+`duplicate: true` significa que ya existía el mismo `(origen, fuente, contenido)`; se devuelve el commit original y no se crea un episodio nuevo. `failure_reason: "extraction_failed"` indica que el LLM no pudo extraer hechos (sin clave, replay sin caché o salida inválida): el episodio se guarda y el commit queda vacío; se puede reintentar con `POST /api/episodes/{id}/reingest`.
 
 ### `recall`
 Responde una pregunta usando solo la memoria, con citas.
@@ -74,29 +78,33 @@ Búsqueda sin LLM (rápida y barata).
 | `query` | string | sí | Texto (FTS5) |
 | `entity` | string | no | Nombre de la entidad sujeto |
 | `status` | lista de enum | no | Por defecto `["active"]` |
-| `limit` | int (defecto 20) | no | |
+| `limit` | int (1–100, defecto 20) | no | |
 
 Salida: `{"facts": [Fact, …]}`. El esquema de `Fact` está en §3.
 
 ### `fact_history`
 Línea de vida de un hecho o de un par entidad/predicado.
 
-Entrada: `{"entity": "usuario", "predicate": "lives_in"}` o `{"fact_id": "fct_A2"}`
+Entrada: `{"entity": "usuario", "predicate": "lives_in"}` o `{"fact_id": "fct_A2"}` (exactamente uno de los dos modos).
 
 Salida:
 ```json
 {
   "timeline": [
-    {"fact_id": "fct_A1", "object": "Medellín", "valid_from": "2026-01-10", "valid_to": "2026-06-02",
+    {"fact_id": "fct_A1", "predicate": "lives_in", "object": "Medellín",
+     "statement": "El usuario vive en Medellín",
+     "valid_from": "2026-01-10", "valid_to": "2026-06-02",
      "status": "superseded", "source": "Chat con usuario", "commit_id": "cmt_02"},
-    {"fact_id": "fct_A2", "object": "Bogotá", "valid_from": "2026-06-02", "valid_to": null,
+    {"fact_id": "fct_A2", "predicate": "lives_in", "object": "Bogotá",
+     "statement": "El usuario vive en Bogotá",
+     "valid_from": "2026-06-02", "valid_to": null,
      "status": "active", "source": "Chat con usuario", "commit_id": "cmt_07"}
   ]
 }
 ```
 
 ### `memory_diff`
-Entrada: `{"from_commit": "cmt_06", "to_commit": "cmt_07"}` (si se omite `to_commit`, se usa HEAD)
+Entrada: `{"from_commit": "cmt_06", "to_commit": "cmt_07"}` (si se omite `from_commit`, desde el inicio; si se omite `to_commit`, HEAD)
 
 Salida:
 ```json
@@ -121,11 +129,13 @@ Base: `http://localhost:8000/api`. OpenAPI en `/docs`.
 
 | Método | Ruta | Descripción | Solo humano |
 |---|---|---|---|
-| POST | `/episodes` | = `remember` (acepta además `origin: "system"`) | |
+| GET | `/health` | Estado del servicio, HEAD actual y `llm_mode` | |
+| POST | `/episodes` | = `remember` (acepta además `origin: "system"`; responde 201) | |
+| POST | `/episodes/{id}/reingest` | Reintenta la extracción de un episodio con `extraction_failed` (nuevo commit `ingest`; responde 201) | ✅ |
 | POST | `/recall` | = `recall` (+ `as_of_commit`) | |
 | GET | `/facts?query=&entity=&status=&limit=` | = `search_facts` | |
 | GET | `/facts/{id}` | Hecho, sus fuentes y sus ops | |
-| GET | `/history?entity=&predicate=` | = `fact_history` | |
+| GET | `/history?entity=&predicate=` | = `fact_history` — **no implementado** (solo existe la tool MCP) | |
 | GET | `/graph?as_of_commit=&valid_at=&include=archived,rejected` | Nodos y aristas para el panel | |
 | GET | `/commits?limit=&before=` | Lista de commits (para el deslizador) | |
 | GET | `/diff?from=&to=` | = `memory_diff` | |
@@ -133,10 +143,12 @@ Base: `http://localhost:8000/api`. OpenAPI en `/docs`.
 | GET | `/disputes` | = `list_disputes` | |
 | POST | `/disputes/{fact_id}/resolve` | `{"action": "keep_current" \| "accept_new" \| "reject_both", "note": "…"}` | ✅ |
 | PATCH | `/sources/{id}` | `{"trust": 0.2}` (bajar la confianza de una fuente) | ✅ |
-| POST | `/sleep/run` | Ejecuta un ciclo de sueño ahora | |
+| POST | `/sleep/run` | Ejecuta un ciclo de sueño ahora (también corre cada `RECALL_SLEEP_INTERVAL_SECONDS` si es > 0) | ✅ |
 | GET | `/events?since=cmt_…` | Commits nuevos desde X (polling del panel) | |
 | GET | `/metrics` | Agregados de `query_log` y último resultado del benchmark | |
 | POST | `/demo/reset` | Restaura `demo/fixtures/demo.db` | ✅ (solo si `RECALL_DEMO=1`) |
+
+`POST /episodes` devuelve lo mismo que `remember`, incluidos `duplicate` y `failure_reason`; `POST /episodes/{id}/reingest` reejecuta la extracción sobre el mismo episodio (404 si no existe, 422 si ya tiene hechos) y devuelve el mismo `RememberOut`. `GET /history` no existe en REST: `fact_history` solo está expuesta por MCP. `POST /sleep/run` devuelve `commit_id: null` si la pasada no cambió nada.
 
 ### Ejemplos
 
@@ -201,7 +213,7 @@ interface Fact {
   valid_from: string | null; valid_to: string | null; recorded_at: string;
   status: FactStatus; status_reason: string | null;
   confidence: number; llm_confidence: number;
-  source: { id: string; origin: string; label: string; trust: number };
+  source: { id: string; origin: string; label: string; trust: number; uri: string | null };
   superseded_by: string | null; conflicts_with: string | null;
   created_commit_id: string;
 }
@@ -217,6 +229,7 @@ interface Commit {
   id: string; parent_id: string | null; branch: string;
   kind: "seed" | "ingest" | "sleep" | "revert" | "resolve";
   message: string; author: string; created_at: string; ops_count: number;
+  episode_id: string | null; reverts_commit_id: string | null;
 }
 ```
 
