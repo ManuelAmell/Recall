@@ -130,13 +130,14 @@ class LLMGateway:
 
     def _get_client(self) -> MessagesClient:
         if self._client is None:
-            if not self._settings.anthropic_api_key:
+            key = self._settings.anthropic_api_key
+            if key is None:
                 raise LLMUnavailableError(
                     "ANTHROPIC_API_KEY no configurada (o usa RECALL_LLM_MODE=replay)",
                     {"mode": self.mode.value},
                 )
             try:
-                self._client = anthropic.Anthropic(api_key=self._settings.anthropic_api_key)
+                self._client = anthropic.Anthropic(api_key=key.get_secret_value())
             except anthropic.AnthropicError as exc:
                 raise LLMUnavailableError(
                     f"No se pudo crear el cliente de Anthropic: {exc}"
@@ -162,6 +163,7 @@ class LLMGateway:
                     schema=schema,
                     max_tokens=self._settings.max_tokens,
                     thinking_level=self._settings.gemini_thinking_level,
+                    rate_limit_delays=self._settings.gemini_rate_limit_delays,
                 )
             else:
                 text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
