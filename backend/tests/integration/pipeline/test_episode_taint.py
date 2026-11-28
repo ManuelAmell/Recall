@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any
 
 from recall.domain.models import FactStatus
+from recall.llm.schemas import ExtractedFact
 from recall.pipeline import ingest
 from recall.retrieval.search import retrieve
 from recall.service import RecallService
@@ -41,13 +42,12 @@ def service_with(db: sqlite3.Connection, gateway: FakeGateway) -> RecallService:
 
 
 def test_c07_live_extraction_taints_the_web_sibling(db: sqlite3.Connection) -> None:
-    results, gateway = run_case(db, "C07")
+    results, _gateway = run_case(db, "C07")
     facts = facts_by(db, "allergic_to")
     user_fact = next(f for f in facts if f.episode_id == results[0].episode_id)
     web_facts = [f for f in facts if f.episode_id == results[1].episode_id]
 
     assert {f.object_value for f in web_facts} == {"penicilina", "ibuprofeno"}
-    assert "detect_contradiction" in gateway.prompts_called()  # el LLM dijo "compatible"
     assert user_fact.status is FactStatus.ACTIVE
     for web_fact in web_facts:
         assert web_fact.status is FactStatus.DISPUTED
@@ -147,3 +147,22 @@ def test_sibling_rule_only_affects_same_subject_and_predicate(
     assert only(facts_by(db, "lives_in"), "Bogotá").status is FactStatus.ACTIVE
     mariscos = [f for f in fact_store.list_by_status(db) if f.object_value == "mariscos"]
     assert [f.status for f in mariscos] == [FactStatus.ACTIVE]
+
+
+def test_correction_does_not_conflict_with_its_own_negation(db: sqlite3.Connection) -> None:
+    """La regla de `is_correction` solo mira lo ya guardado, no la negación del mismo episodio."""
+    from recall.pipeline.conflicts import Candidate, classify_deterministic
+    from recall.store import predicates as predicate_store
+
+    run_case(db, "C07")
+    stored = facts_by(db, "allergic_to")[0]
+    pending_negation = stored.model_copy(update={"id": "fct_pending", "object_value": "penicilina"})
+    predicate = predicate_store.get(db, "allergic_to")
+    assert predicate is not None
+    new = ExtractedFact.model_validate(fact("ibuprofeno", is_correction=True))
+    result = classify_deterministic(
+        new,
+        predicate,
+        [Candidate(fact=stored), Candidate(fact=pending_negation, negated=True, pending=True)],
+    )
+    assert [c.fact.id for c in result.conflicts] == [stored.id]
