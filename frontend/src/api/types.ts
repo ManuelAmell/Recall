@@ -134,6 +134,29 @@ export interface RecallResponse {
   }
 }
 
+export interface FactOp {
+  commit_id: string
+  seq: number
+  op: OpKind
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+}
+
+export interface FactDetail {
+  fact: Fact
+  sources: Source[]
+  ops: FactOp[]
+}
+
+export interface SleepResponse {
+  commit_id: string | null
+  merged: number
+  archived: number
+  promoted: number
+  summaries: number
+  duration_ms: number
+}
+
 export interface HealthResponse {
   status: string
   head_commit_id: string | null
@@ -145,13 +168,18 @@ export interface EventsResponse {
 }
 export interface MetricsResponse {
   live?: {
+    queries?: number
+    retrieval_ms_p50?: number | null
     total_ms_p50?: number | null
     total_ms_p95?: number | null
     avg_input_tokens?: number | null
     avg_fullctx_tokens?: number | null
   }
   benchmark?: {
+    run_id?: string | null
     status?: string
+    file?: string
+    error?: string
     summary?: {
       recall?: {
         accuracy?: number | null

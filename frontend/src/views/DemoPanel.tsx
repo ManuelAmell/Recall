@@ -1,9 +1,10 @@
 import { errorText } from "../api/client";
 import { useEffect, useRef, useState } from "react";
-import type { EpisodeInput, RecallResponse } from "../api/types";
+import type { EpisodeInput, RecallResponse, SleepResponse } from "../api/types";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { IdChip } from "../components/FactUI";
 import { RecallAnswer } from "../components/RecallAnswer";
+import { formatSleepSummary } from "../DashboardBar";
 import type { JudgeViewProps } from "./JudgeView";
 
 const move: EpisodeInput = {
@@ -33,14 +34,14 @@ const steps = [
 
 type DemoStep = (typeof steps)[number]["key"] | "seed" | "4" | "5";
 
-interface DemoPanelProps extends Pick<JudgeViewProps, "onRemember" | "onRecall"> {
+interface DemoPanelProps extends Pick<JudgeViewProps, "onRemember" | "onRecall" | "onFactSelect"> {
   onReset: () => Promise<unknown>;
   onSelectCommit?: (id: string) => void;
-  onSleep?: () => Promise<unknown>;
+  onSleep?: () => Promise<SleepResponse>;
   onRevert?: (id: string) => Promise<unknown>;
 }
 
-export function DemoPanel({ onReset, onRemember, onRecall, onSelectCommit, onSleep, onRevert }: DemoPanelProps) {
+export function DemoPanel({ onReset, onRemember, onRecall, onFactSelect, onSelectCommit, onSleep, onRevert }: DemoPanelProps) {
   const [pending, setPending] = useState<DemoStep | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -105,8 +106,12 @@ export function DemoPanel({ onReset, onRemember, onRecall, onSelectCommit, onSle
         }
         case "4":
           if (onSleep) {
-            await onSleep();
-            setStatus("Ciclo de sueño ejecutado.");
+            const sleepResult = await onSleep();
+            setStatus(formatSleepSummary(sleepResult));
+            if (sleepResult.commit_id) {
+              setLastCommit(sleepResult.commit_id);
+              onSelectCommit?.(sleepResult.commit_id);
+            }
           }
           break;
         case "5":
@@ -145,6 +150,6 @@ export function DemoPanel({ onReset, onRemember, onRecall, onSelectCommit, onSle
     </div>}
     {error && <p className="view-notice view-notice--error" role="alert">{error}</p>}
     {status && <p className="view-notice" role="status">{status}</p>}
-    {answers.map(({ question, result }) => <div key={question}><h3>{question}</h3><RecallAnswer result={result} /></div>)}
+    {answers.map(({ question, result }) => <div key={question}><h3>{question}</h3><RecallAnswer result={result} onFactSelect={onFactSelect} /></div>)}
   </section>;
 }

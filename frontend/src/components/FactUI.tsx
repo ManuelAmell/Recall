@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FactStatus } from "../api/types";
+import type { FactDetail, FactStatus } from "../api/types";
 
 export const factStatuses = {
   active: { label: "Vigente", symbol: "●" },
@@ -52,4 +52,20 @@ export function IdChip({ id }: { id: string }) {
 
 export function formatScore(score: number) {
   return new Intl.NumberFormat("es-CO", { style: "percent", maximumFractionDigits: 1 }).format(score);
+}
+
+export function FactDetailCard({ detail, formatDate, shortId }: {
+  detail: FactDetail;
+  formatDate: (value: string) => string;
+  shortId: (value?: string | null) => string;
+}) {
+  return <div className="fact-detail">
+    <h2>Hecho citado</h2>
+    <code>{detail.fact.id}</code>
+    <p>{detail.fact.statement}</p>
+    <blockquote>{detail.fact.evidence_quote}</blockquote>
+    <small>{detail.fact.source.label} · {formatDate(detail.fact.recorded_at)}</small>
+    {detail.sources.length > 1 && <small>Fuentes: {detail.sources.map((s) => s.label).join(", ")}</small>}
+    {detail.ops.length > 0 && <small>Historial: {detail.ops.map((op) => `${op.op} (${shortId(op.commit_id)})`).join(" → ")}</small>}
+  </div>;
 }

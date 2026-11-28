@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { errorText, liveApi } from './api/client'
 import { createMockApi } from './api/mock'
-import type { DisputeAction, EpisodeInput, RecallInput } from './api/types'
-import { formatDate, MetricTiles, shortId, Timeline, TopBar } from './DashboardBar'
+import type { DisputeAction, EpisodeInput, RecallInput, SleepResponse } from './api/types'
+import { FactDetailCard } from './components/FactUI'
+import { formatDate, formatSleepSummary, MetricTiles, shortId, Timeline, TopBar } from './DashboardBar'
 import { useDashboard, useResource } from './hooks/useDashboard'
 import { DemoPanel, DiffView, DisputeInbox, GraphView, JudgeView, NodeDetail } from './views'
 
@@ -58,7 +59,7 @@ export function App() {
   const disputes = useResource(readDisputes)
   const readMetrics = useCallback(() => revision ? api.metrics() : Promise.resolve(null), [revision])
   const metrics = useResource(readMetrics)
-  const readFact = useCallback(() => revision && selectedFact ? api.fact(selectedFact) : Promise.resolve(null), [selectedFact, revision])
+  const readFact = useCallback(() => revision && selectedFact ? api.factDetail(selectedFact) : Promise.resolve(null), [selectedFact, revision])
   const fact = useResource(readFact)
   const outdated = Boolean(selectedCommit || historyDate)
 
@@ -121,7 +122,7 @@ export function App() {
     refresh()
     return result
   }
-  async function sleep() {
+  async function sleep(): Promise<SleepResponse> {
     const result = await api.sleep()
     refresh()
     return result
@@ -130,8 +131,12 @@ export function App() {
     setActionBusy(true)
     setActionMessage('')
     try {
-      await sleep()
-      setActionMessage('Ciclo de sueño completado.')
+      const result = await sleep()
+      setActionMessage(formatSleepSummary(result))
+      if (result.commit_id) {
+        setTab('Diff')
+        setDiffRange({ to: result.commit_id })
+      }
     } catch (error) {
       setActionMessage(errorText(error))
     } finally {
@@ -155,7 +160,7 @@ export function App() {
       </div>}
       {demoOpen && <section className="panel demo-region" aria-label="Controles de demo">
         <DemoPanel onReset={reset} onRemember={remember} onRecall={recall}
-          onSleep={sleep} onRevert={revert} onSelectCommit={(id) => {
+          onSleep={sleep} onRevert={revert} onFactSelect={selectFact} onSelectCommit={(id) => {
             setTab('Diff')
             setDiffRange({ to: id })
           }} />
@@ -183,9 +188,7 @@ export function App() {
             {tab === 'Detalle' && (selectedFact
               ? fact.pending ? <Notice>Cargando hecho…</Notice>
                 : fact.error ? <Notice danger>{fact.error}</Notice>
-                  : fact.data && <div className="fact-detail"><h2>Hecho citado</h2><code>{fact.data.id}</code>
-                    <p>{fact.data.statement}</p><blockquote>{fact.data.evidence_quote}</blockquote>
-                    <small>{fact.data.source.label} · {formatDate(fact.data.recorded_at)}</small></div>
+                  : fact.data && <FactDetailCard detail={fact.data} formatDate={formatDate} shortId={shortId} />
               : <NodeDetail graph={graph.data} selectedId={selectedNode} showHidden={showHidden} />)}
             {tab === 'Diff' && <DiffView commits={commits} diff={diff.pending ? null : diff.data}
               from={from} to={to} onRangeChange={(nextFrom, nextTo) => setDiffRange({ from: nextFrom, to: nextTo })}
