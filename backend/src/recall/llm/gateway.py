@@ -1,6 +1,6 @@
 """Gateway LLM único de Recall: modos `live`, `record`, `replay` y `ollama`.
 
-- `live`: llama a la API de Anthropic.
+- `live`: llama a la API del proveedor configurado.
 - `record`: llama y guarda la respuesta validada en `RECALL_REPLAY_DIR/<clave>.json`.
 - `replay`: solo lee la caché; si falta la clave lanza `ReplayMissError`.
 - `ollama`: no implementado en el MVP.
@@ -19,8 +19,9 @@ import anthropic
 from pydantic import BaseModel, ConfigDict
 from pydantic import ValidationError as PydanticValidationError
 
-from recall.llm.config import LLMMode, Settings, get_settings
+from recall.llm.config import LLMMode, LLMProvider, Settings, get_settings
 from recall.llm.errors import LLMOutputError, LLMUnavailableError, ReplayMissError
+from recall.llm.gemini import generate_json
 from recall.llm.prompts import load_prompt
 
 # Prompts que usan el modelo rápido por defecto (ver cabecera de cada prompt).
@@ -145,7 +146,20 @@ class LLMGateway:
         input_tokens = output_tokens = 0
         last_error = ""
         for attempt in range(2):
-            text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
+            if self._settings.llm_provider is LLMProvider.GEMINI:
+                key = self._settings.gemini_api_key
+                if key is None:
+                    raise LLMUnavailableError("GEMINI_API_KEY no configurada")
+                text, used_model, tokens_in, tokens_out = generate_json(
+                    api_key=key.get_secret_value(),
+                    model=model,
+                    system=system,
+                    messages=messages,
+                    schema=schema,
+                    max_tokens=self._settings.max_tokens,
+                )
+            else:
+                text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
             input_tokens += tokens_in
             output_tokens += tokens_out
             try:
