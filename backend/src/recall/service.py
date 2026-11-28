@@ -274,7 +274,7 @@ class RecallService:
 
     def _duplicate_result(self, episode: Episode) -> RememberResult:
         source = source_store.get(self.conn, episode.source_id)
-        found = _commit_for_episode(self.conn, episode.id)
+        found = commit_store.get_by_episode(self.conn, episode.id)
         if source is None or found is None:
             raise NotFoundError(
                 "episodio duplicado sin commit o fuente asociados",
@@ -307,11 +307,6 @@ class RecallService:
         if found is None:
             raise NotFoundError(f"commit no encontrado: {commit_id}", {"commit_id": commit_id})
         return found
-
-
-def _commit_for_episode(conn: sqlite3.Connection, episode_id: str) -> Commit | None:
-    # store/ aún no tiene búsqueda por episode_id; el historial de la demo es pequeño.
-    return next((c for c in commit_store.list_since(conn) if c.episode_id == episode_id), None)
 
 
 def _parse_origin(origin: Origin | str) -> Origin:

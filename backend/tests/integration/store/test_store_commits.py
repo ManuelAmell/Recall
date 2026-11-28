@@ -10,7 +10,7 @@ from recall.domain.errors import NotFoundError
 from recall.domain.models import CommitOp, OpKind
 from recall.store import commits
 
-from .helpers import make_commit, make_fact
+from .helpers import make_commit, make_episode, make_fact, make_source
 
 
 def test_commit_ops_roundtrip_and_ordering(db: sqlite3.Connection) -> None:
@@ -74,3 +74,14 @@ def test_unknown_commit_raises(db: sqlite3.Connection) -> None:
         commits.ops_after_commit(db, "cmt_missing")
     with pytest.raises(NotFoundError):
         commits.list(db, before="cmt_missing")
+
+
+def test_get_by_episode(db: sqlite3.Connection) -> None:
+    episode = make_episode(db, make_source(db), "Ya me mudé a Bogotá.")
+    assert commits.get_by_episode(db, episode.id) is None
+    other = make_commit(db)
+    ingest = make_commit(db, parent_id=other.id, episode_id=episode.id)
+    found = commits.get_by_episode(db, episode.id)
+    assert found is not None
+    assert found.id == ingest.id
+    assert commits.get_by_episode(db, "epi_NOEXISTE") is None

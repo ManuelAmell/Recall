@@ -58,6 +58,15 @@ def get(conn: sqlite3.Connection, commit_id: str) -> Commit | None:
     return row_to_model(Commit, row) if row else None
 
 
+def get_by_episode(conn: sqlite3.Connection, episode_id: str) -> Commit | None:
+    """Commit que ingirió el episodio (el primero si hubiera varios), o None."""
+    row = conn.execute(
+        "SELECT * FROM commits WHERE episode_id = ? ORDER BY created_at, rowid LIMIT 1",
+        (episode_id,),
+    ).fetchone()
+    return row_to_model(Commit, row) if row else None
+
+
 def head(conn: sqlite3.Connection, branch: str = "main") -> Commit | None:
     """Último commit de la rama, o None si está vacía."""
     row = conn.execute(
