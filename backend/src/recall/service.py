@@ -46,6 +46,7 @@ from recall.panel.metrics import metrics as panel_metrics
 from recall.retrieval.answer import RecallAnswer
 from recall.retrieval.answer import answer as retrieval_answer
 from recall.retrieval.search import search_facts as retrieval_search_facts
+from recall.sleep import SleepReport, run_sleep
 from recall.store import commits as commit_store
 from recall.store import entities as entity_store
 from recall.store import episodes as episode_store
@@ -445,6 +446,14 @@ class RecallService:
         """Línea de vida de un hecho o de un par entidad/predicado (= `fact_history`)."""
         found = history_fact_history(self.conn, entity=entity, predicate=predicate, fact_id=fact_id)
         return self.describe_facts(found)
+
+    # --- ciclo de sueño (delega en `recall.sleep`) ---
+
+    def sleep(self, now: str | None = None) -> SleepReport:
+        """Ejecuta una pasada del ciclo de sueño (un commit `sleep`, o ninguno si no hay
+        cambios). Los resúmenes usan el gateway del servicio si lo hay."""
+        with self._write_lock:
+            return run_sleep(self.conn, self.llm, now=now)
 
 
 def _parse_origin(origin: Origin | str) -> Origin:
