@@ -23,7 +23,9 @@ class ApiSettings(BaseSettings):
     db_path: str = Field(default="./data/recall.db", alias="RECALL_DB_PATH")
     api_host: str = Field(default="127.0.0.1", alias="RECALL_API_HOST")
     api_port: int = Field(default=8000, alias="RECALL_API_PORT")
-    cors_origins: str = Field(default="http://localhost:5173", alias="RECALL_CORS_ORIGINS")
+    cors_origins: str = Field(
+        default="http://localhost:5173,http://127.0.0.1:5173", alias="RECALL_CORS_ORIGINS"
+    )
     mcp_max_trust: float = Field(
         default=MCP_MAX_TRUST_DEFAULT, ge=0.0, le=1.0, alias="RECALL_MCP_MAX_TRUST"
     )

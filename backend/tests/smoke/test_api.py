@@ -207,3 +207,23 @@ def test_post_episode_live_without_api_key_is_201_extraction_failed(
     assert body["failure_reason"] == "extraction_failed"
     assert body["facts"] == []
     assert body["episode_id"].startswith("epi_")
+
+
+@pytest.mark.parametrize("origin", ["http://localhost:5173", "http://127.0.0.1:5173"])
+def test_cors_default_admite_el_panel_en_localhost_y_127(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch, origin: str
+) -> None:
+    # Vite (frontend/vite.config.ts) escucha en 127.0.0.1:5173; ambos orígenes deben pasar.
+    monkeypatch.delenv("RECALL_CORS_ORIGINS", raising=False)
+    settings = ApiSettings(RECALL_DB_PATH=":memory:", _env_file=None)
+    with TestClient(create_app(conn=conn, settings=settings)) as client:
+        response = client.options(
+            "/api/episodes",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
