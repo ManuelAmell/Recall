@@ -46,7 +46,7 @@ class Settings(BaseSettings):
         frozen=True,
     )
 
-    anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
+    anthropic_api_key: SecretStr | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     gemini_api_key: SecretStr | None = Field(default=None, alias="GEMINI_API_KEY")
     llm_provider: LLMProvider = Field(default=LLMProvider.ANTHROPIC, alias="RECALL_LLM_PROVIDER")
     llm_mode: LLMMode = Field(default=LLMMode.LIVE, alias="RECALL_LLM_MODE")
