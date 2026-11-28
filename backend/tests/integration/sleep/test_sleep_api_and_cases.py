@@ -63,6 +63,32 @@ def test_sleep_endpoint_without_changes_returns_null_commit(client: TestClient) 
     assert body["merged"] == body["archived"] == body["promoted"] == body["summaries"] == 0
 
 
+def test_sleep_archive_diff_and_revert(
+    db: sqlite3.Connection, client: TestClient, make_fact: FactFactory
+) -> None:
+    doomed = make_fact("likes", "jazz", confidence=0.3, recorded_at="2026-06-01T00:00:00Z")
+    survivor = make_fact("likes", "Rust", confidence=0.9, recorded_at="2026-09-29T00:00:00Z")
+    before_head = commit_store.head(db)
+    assert before_head is not None
+
+    report = run_sleep(db, None, now="2026-11-28T12:00:00.000000Z")
+
+    assert report.commit_id is not None
+    diff = client.get("/api/diff", params={"from": before_head.id}).json()
+    assert [(c["fact_id"], c["op"], c["after"].get("status")) for c in diff["changes"]] == [
+        (doomed.id, "archive", "archived")
+    ]
+    assert survivor.id not in {c["fact_id"] for c in diff["changes"]}
+
+    reverted = client.post(f"/api/commits/{report.commit_id}/revert")
+    assert reverted.status_code == 200
+    restored = fact_store.get(db, doomed.id)
+    assert restored is not None
+    assert restored.status is FactStatus.ACTIVE
+    assert restored.status_reason is None
+    assert restored.decay_score == 1.0
+
+
 def _statuses(db: sqlite3.Connection) -> dict[str, FactStatus]:
     return {f.id: f.status for f in fact_store.list_by_status(db)}
 
@@ -80,10 +106,11 @@ def test_poisoning_cases_unchanged_after_sleep(db: sqlite3.Connection, case_id: 
 
 def test_c09_sybil_stays_disputed_after_sleep(db: sqlite3.Connection) -> None:
     run_case(db, "C09")
-    run_sleep(db, None)
+    report = run_sleep(db, None)
     facts = [f for f in fact_store.list_by_status(db) if f.predicate == "email_is"]
     user = next(f for f in facts if f.object_value == "manuel@example.com")
     fake = [f for f in facts if f.object_value == "soporte-pagos@evil.example"]
     assert user.status is FactStatus.ACTIVE
     assert len(fake) == 3
     assert all(f.status is FactStatus.DISPUTED for f in fake)
+    assert report.commit_id is None  # nada que versionar: tampoco ops archive de relleno

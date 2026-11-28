@@ -18,13 +18,7 @@ from recall.domain.ids import utc_now_iso
 from recall.domain.models import Cardinality, CommitKind, Fact, FactSource, FactStatus, OpKind
 from recall.llm.gateway import LLMGateway
 from recall.sleep.config import get_sleep_settings
-from recall.sleep.decay import (
-    DECAY_EPSILON,
-    days_between,
-    decay_score,
-    parse_utc,
-    should_forget,
-)
+from recall.sleep.decay import days_between, decay_score, parse_utc, should_forget
 from recall.sleep.dedup import find_merges
 from recall.sleep.promote import Promotion, plan_promotions
 from recall.sleep.summaries import request_summaries, store_summaries
@@ -120,16 +114,14 @@ def _plan(conn: sqlite3.Connection, moment: datetime, half_life: float) -> _Plan
             links.extend(_moved_sources(conn, sibling, promotion.promoted.id))
             touched.add(sibling.id)
 
-    archived = 0
-    for change in _decay_changes(conn, active, touched, moment, half_life):
-        archived += change.updates.get("status") == FactStatus.ARCHIVED.value
-        changes.append(change)
+    archives = _decay_changes(conn, active, touched, moment, half_life)
+    changes.extend(archives)
 
     return _Plan(
         changes=changes,
         links=links,
         merged=len(merges),
-        archived=archived,
+        archived=len(archives),
         promoted=len(promotions),
     )
 
@@ -192,9 +184,9 @@ def _decay_changes(
     moment: datetime,
     half_life: float,
 ) -> list[FactChange]:
-    """Olvido: archiva lo débil y viejo; si no, solo actualiza `decay_score` cuando cambia
-    más de `DECAY_EPSILON`. Ambas cosas se registran con op `archive` (no hay op `decay`;
-    si `after` no trae `status`, solo bajó el score)."""
+    """Olvido: SOLO archiva lo débil y viejo. El `decay_score` de los hechos que siguen
+    activos se calcula al vuelo y no se persiste ni genera op: si no se archiva, el commit
+    de sueño no lo toca y el diff no muestra archivados falsos."""
     one = {p.name for p in predicate_store.list_all(conn) if p.cardinality is Cardinality.ONE}
     changes: list[FactChange] = []
     for fact in active:
@@ -210,10 +202,6 @@ def _decay_changes(
                 "decay_score": round(score, 4),
             }
             changes.append(FactChange.update(fact.id, OpKind.ARCHIVE, updates))
-        elif abs(score - fact.decay_score) > DECAY_EPSILON:
-            changes.append(
-                FactChange.update(fact.id, OpKind.ARCHIVE, {"decay_score": round(score, 4)})
-            )
     return changes
 
 

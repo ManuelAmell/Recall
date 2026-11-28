@@ -19,6 +19,8 @@ class SleepSettings(BaseSettings):
     )
 
     decay_half_life_days: float = Field(default=30.0, gt=0.0, alias="RECALL_DECAY_HALF_LIFE_DAYS")
+    sleep_interval_seconds: int = Field(default=0, ge=0, alias="RECALL_SLEEP_INTERVAL_SECONDS")
+    """Cada cuántos segundos corre el ciclo periódico; 0 o ausente → no se lanza."""
 
 
 @lru_cache(maxsize=1)
