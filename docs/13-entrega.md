@@ -47,7 +47,7 @@ La memoria temporal en grafo y la invalidación de hechos contradichos ya existe
 ## 7. Tecnologías (568 caracteres)
 
 ```text
-Backend: Python 3.12 con uv, FastAPI, Uvicorn, Pydantic v2, SQLite con FTS5, SDK de MCP para Python, rapidfuzz, python-ulid, httpx. Frontend: Vite, React, TypeScript (strict) y react-force-graph-2d. Modelo usado de verdad: Gemini gemini-3.5-flash-lite (plan gratuito) en el benchmark, la demo y la caché offline. Anthropic (Claude) está soportado y es configurable (RECALL_LLM_PROVIDER=anthropic), pero no se usó en las cifras publicadas. Modo replay: la demo corre sin internet a partir de respuestas grabadas. Calidad: pytest (322 tests sin red), ruff, ESLint y tsc.
+Backend: Python 3.12 con uv, FastAPI, Uvicorn, Pydantic v2, SQLite con FTS5, SDK de MCP para Python, rapidfuzz, python-ulid, httpx. Frontend: Vite, React, TypeScript (strict) y react-force-graph-2d. Modelo usado de verdad: Gemini gemini-3.5-flash-lite (plan gratuito) en el benchmark, la demo y la caché offline. Anthropic (Claude) está soportado y es configurable (RECALL_LLM_PROVIDER=anthropic), pero no se usó en las cifras publicadas. Modo replay: la demo corre sin internet a partir de respuestas grabadas. Calidad: pytest (382 tests sin red), ruff, ESLint y tsc.
 ```
 
 ## 8. Equipo (288 caracteres)
@@ -77,7 +77,7 @@ Resumen del [README](../README.md#cómo-ejecutarlo). Este camino usa el modo `re
 ```text
 Requisitos: uv y Node 20.19+.
 1) git clone https://github.com/ManuelAmell/Recall.git && cd Recall && cp .env.example .env
-2) cd backend && uv sync && uv run pytest   (322 tests, sin red)
+2) cd backend && uv sync && uv run pytest   (382 tests, sin red)
 3) RECALL_LLM_MODE=replay RECALL_LLM_PROVIDER=gemini RECALL_DEMO=1 uv run recall-api   (API en :8000)
 4) En otra terminal: cd frontend && npm install && npm run dev   (panel en :5173)
 5) curl -X POST localhost:8000/api/demo/reset y luego los pasos 1–3 de la sección "Guion de la demo" del README (copiar tal cual): la mudanza cierra Medellín y abre Bogotá; la web que niega la alergia a la penicilina queda en disputa; el email con la orden escondida se rechaza; "¿A qué soy alérgico?" responde "penicilina" con cita [fct_…] y avisa de la disputa.
@@ -88,7 +88,7 @@ Con clave propia (RECALL_LLM_MODE=live y GEMINI_API_KEY o ANTHROPIC_API_KEY) se 
 
 Para el formulario se pegan los enlaces del repo; aquí van relativos.
 
-- **Verificación completa** (tests, lint, build del panel, demo offline, handshake MCP e invariantes): [docs/12-verificacion.md](12-verificacion.md). 322 tests en verde y cobertura del núcleo entre el 97,6 % y el 98,5 % por carpeta.
+- **Verificación completa** (tests, lint, build del panel, demo offline, handshake MCP e invariantes): [docs/12-verificacion.md](12-verificacion.md). 382 tests en verde y cobertura del núcleo entre el 97,6 % y el 99,3 % por carpeta.
 - **Benchmark**: dos corridas del runner en `live` con `gemini-3.5-flash-lite`. Tablas oficiales, copiadas tal cual.
   - **Principal, 25 casos pre-registrados** (C11–C25 escritos y commiteados antes de ejecutarlos, commit `443f7ba`): [benchmark/results/20261128T184103682550Z.md](../benchmark/results/20261128T184103682550Z.md) ([JSON](../benchmark/results/20261128T184103682550Z.json)).
 
@@ -118,3 +118,4 @@ Para el formulario se pegan los enlaces del repo; aquí van relativos.
 - **Capturas del panel** (backend real en `replay`): [01 estado inicial](img/01-estado-inicial.png) · [02 mudanza](img/02-mudanza.png) · [03 disputa](img/03-disputa.png) · [04 diff con inyección](img/04-diff-inyeccion.png) · [05 respuesta con cita](img/05-respuesta-cita.png).
 - **Pitch**: [docs/pitch/](pitch/) ([PDF](pitch/recall-pitch-deck.pdf) · [HTML](pitch/deck.html)).
 - **Vídeo** (88 s, 1080p): [docs/video/recall-hyperframes.mp4](video/recall-hyperframes.mp4). Muestra solo la corrida de 10 casos.
+- **Vídeo de respaldo** (69 s): [docs/video/demo-respaldo.mp4](video/demo-respaldo.mp4), pasos 1–3 del guion grabados en `replay` con `RECALL_LLM_PROVIDER=gemini`, sin red.
