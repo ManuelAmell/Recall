@@ -200,3 +200,30 @@ def test_schema_accepts_null_as_string() -> None:
     result = ExtractionResult.model_validate(data)
     assert result.facts[0].object_type is None
     assert result.injection_evidence is None
+
+
+@pytest.mark.parametrize("mode", [LLMMode.LIVE, LLMMode.RECORD])
+def test_missing_api_key_raises_unavailable_before_sdk(
+    tmp_path: Path, mode: LLMMode, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _sdk_must_not_be_called(**_: Any) -> Any:
+        raise AssertionError("no debe crearse el cliente del SDK sin API key")
+
+    monkeypatch.setattr(anthropic, "Anthropic", _sdk_must_not_be_called)
+    gateway = LLMGateway(_settings(tmp_path), mode=mode)
+    with pytest.raises(LLMUnavailableError, match="ANTHROPIC_API_KEY no configurada"):
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+
+
+def test_non_anthropic_client_errors_become_llm_unavailable_with_cause(tmp_path: Path) -> None:
+    original = TypeError("Could not resolve authentication method")
+
+    class _Broken:
+        def create(self, **_: Any) -> Any:
+            raise original
+
+    gateway = LLMGateway(_settings(tmp_path), client=_FakeClient(_Broken()))  # type: ignore[arg-type]
+    with pytest.raises(LLMUnavailableError) as info:
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+    assert info.value.__cause__ is original
+    assert "TypeError" in str(info.value)
