@@ -82,6 +82,23 @@ def classify_deterministic(
     return _Partial(duplicate_of=None, conflicts=tuple(conflicts), ambiguous=tuple(ambiguous))
 
 
+def with_inherited(
+    classification: Classification, inherited: Sequence[Candidate]
+) -> Classification:
+    """Añade los conflictos heredados de un hermano del mismo episodio.
+
+    Un duplicado no crea hecho nuevo, así que no hereda nada. Los candidatos ya
+    presentes no se repiten.
+    """
+    if classification.duplicate_of is not None or not inherited:
+        return classification
+    known = [c.fact.id for c in classification.conflicts]
+    extra = [c for c in inherited if c.fact.id not in known]
+    if not extra:
+        return classification
+    return Classification(conflicts=(*classification.conflicts, *extra))
+
+
 def classify(
     new: ExtractedFact,
     predicate: Predicate,

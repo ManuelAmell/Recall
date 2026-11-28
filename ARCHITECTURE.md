@@ -108,6 +108,7 @@ Puntos clave:
 - **El LLM clasifica y la política decide.** El LLM nunca elige si algo pisa a otro hecho: solo dice "contradice / duplica / refina / compatible". La decisión la toma `domain/policy.py`, que es una función pura y 100 % testeable.
 - El chequeo determinista resuelve la mayoría de las contradicciones sin llamar al LLM, lo que ahorra latencia y tokens. El LLM solo entra en los casos ambiguos: predicados `auto` o `many` con objeto distinto ("trabaja en Acme" frente a "es empleado de Acme Corp").
 - Todo el commit ocurre en **una transacción**: o se escribe completo o no se escribe nada.
+- **Hechos hermanos (C07).** Si un hecho negado del episodio entra en conflicto con un hecho activo `F`, los demás hechos del MISMO episodio con ese mismo sujeto y predicado heredan `F` como candidato de conflicto antes de llamar a `policy.decide`. El LLM no siempre ve la relación: con `many`, "su alergia real es al ibuprofeno" le parece `compatible` con "es alérgico a la penicilina", aunque el episodio esté negando la penicilina. La herencia no cambia umbrales: un hecho de web (eff 0.36) sigue quedando DISPUTED, y uno del usuario (eff 0.855) puede superseder `F`. Como `F` solo se supersede una vez, los hechos negados se procesan antes que sus hermanos.
 - La idempotencia es por `sha256(origen, identidad de la fuente, contenido)`: el mismo texto enviado desde otra fuente es un episodio distinto (ataque sybil, C09).
 
 ## 4. Flujo de lectura (`recall`)
