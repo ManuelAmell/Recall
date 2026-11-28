@@ -170,3 +170,11 @@ def _dumps(value: dict[str, Any] | None) -> str | None:
 
 def _loads(value: str | None) -> dict[str, Any] | None:
     return None if value is None else json.loads(value)
+
+
+def list_by_episode(conn: sqlite3.Connection, episode_id: str) -> list[Commit]:
+    """Commits de un episodio, del más antiguo al más reciente (reingest crea otro)."""
+    rows = conn.execute(
+        "SELECT * FROM commits WHERE episode_id = ? ORDER BY created_at, rowid", (episode_id,)
+    ).fetchall()
+    return rows_to_models(Commit, rows)

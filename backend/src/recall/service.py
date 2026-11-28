@@ -455,6 +455,61 @@ class RecallService:
         with self._write_lock:
             return run_sleep(self.conn, self.llm, now=now)
 
+    # --- reintento de ingesta (humano/panel) ---
+
+    def reingest(self, episode_id: str, author: str = AUTHOR_PANEL) -> RememberResult:
+        """Reintenta la extracción de un episodio que quedó con `extraction_failed`.
+
+        `remember` es idempotente por `content_hash`: reenviar el mismo texto devuelve el
+        episodio existente y NO reextrae. Este método reejecuta el pipeline sobre el MISMO
+        episodio y la misma fuente, y guarda el resultado en un commit `ingest` nuevo
+        (mensaje `reingest epi_…`, mismo `episode_id`), sin tocar el commit del primer
+        intento. Si el LLM vuelve a fallar, el commit nuevo queda sin hechos y el resultado
+        trae `failure_reason='extraction_failed'`, así que se puede reintentar otra vez.
+
+        Lanza `NotFoundError` si el episodio (o su fuente) no existe, y `ValidationError`
+        ('ya procesado') si algún commit del episodio ya tiene ops: los hechos son
+        inmutables y un reintento no debe duplicarlos. Solo humano/panel: no se expone por
+        MCP (invariante 4).
+        """
+        with self._write_lock:
+            episode = episode_store.get(self.conn, episode_id)
+            if episode is None:
+                raise NotFoundError(
+                    f"episodio no encontrado: {episode_id}", {"episode_id": episode_id}
+                )
+            source = source_store.get(self.conn, episode.source_id)
+            if source is None:
+                raise NotFoundError(
+                    f"fuente no encontrada: {episode.source_id}", {"source_id": episode.source_id}
+                )
+            for previous in commit_store.list_by_episode(self.conn, episode.id):
+                if commit_store.ops_for_commit(self.conn, previous.id):
+                    raise ValidationError(
+                        "el episodio ya está procesado: su ingest tiene hechos",
+                        {"episode_id": episode.id, "commit_id": previous.id},
+                    )
+            with transaction(self.conn):
+                outcome = self._run_pipeline(episode, source)
+                new_commit = create_commit(
+                    self.conn,
+                    kind=CommitKind.INGEST,
+                    message=f"reingest {episode.id}",
+                    author=author,
+                    changes=outcome.changes,
+                    episode_id=episode.id,
+                )
+        return RememberResult(
+            commit_id=new_commit.id,
+            episode_id=episode.id,
+            source_id=source.id,
+            trust=source.trust,
+            duplicate=False,
+            injection_suspected=outcome.injection_suspected,
+            facts=self._facts_of_commit(new_commit.id),
+            failure_reason=outcome.failure_reason,
+        )
+
 
 def _parse_origin(origin: Origin | str) -> Origin:
     try:
