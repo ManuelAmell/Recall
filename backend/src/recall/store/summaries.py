@@ -84,3 +84,17 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     data["fact_ids"] = json.loads(data["fact_ids"])
     data["stale"] = bool(data["stale"])
     return data
+
+
+def entities_changed_since_summary(conn: sqlite3.Connection, limit: int = 10) -> list[str]:
+    """Entidades sujeto con hechos tocados por algún commit posterior a su último resumen
+    vigente (o sin resumen). Las usa el ciclo de sueño para decidir qué resumir."""
+    rows = conn.execute(
+        "SELECT f.subject_id, MAX(c.created_at) AS changed_at FROM commit_ops o"
+        " JOIN commits c ON c.id = o.commit_id JOIN facts f ON f.id = o.fact_id"
+        " WHERE NOT EXISTS (SELECT 1 FROM summaries s WHERE s.entity_id = f.subject_id"
+        " AND s.stale = 0 AND s.created_at >= c.created_at)"
+        " GROUP BY f.subject_id ORDER BY changed_at DESC, f.subject_id LIMIT ?",
+        (limit,),
+    ).fetchall()
+    return [row["subject_id"] for row in rows]
