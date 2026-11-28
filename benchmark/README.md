@@ -3,7 +3,7 @@
 Plan completo: [docs/06-benchmark.md](../docs/06-benchmark.md).
 
 ```
-dataset/cases.jsonl   10 casos completos (los que se usan en el evento; la tabla de 25 está en docs/06)
+dataset/cases.jsonl   25 casos (C01–C10 del evento; C11–C25 preregistrados antes de la corrida, ver docs/06 §3)
 baselines/            rag_bm25.py (top-k=5), fullctx.py (todo el historial en el prompt)
 runner/               runner.py (aislado por caso y sistema), judge.py, report.py
 results/              resultados agregados (JSON + tabla .md). Las corridas crudas van en results/raw/ (ignorado)

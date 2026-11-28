@@ -61,7 +61,7 @@ Antes del handoff trabaja en lo que **no depende de la base** (prompts y pipelin
 
 ### nosedimetu: segunda tanda: API keys y pruebas (añadida a las 13:15)
 
-N2, N4, N5, N6 y N7 ya están en `develop` (hechos con agentes), y también la caché y la corrida de benchmark que subiste. La corrida **oficial vigente** es `benchmark/results/20261128T180457498284Z.md` (Recall 100 % de exactitud, 100 % de estado, 16 % de ahorro de tokens; empata con los baselines en exactitud). Lo tuyo ahora es que **las keys y las pruebas en vivo no fallen en la demo**. Ramas `feature/…` desde `develop` (git flow), **nunca push directo a `develop`**.
+N2, N4, N5, N6 y N7 ya están en `develop` (hechos con agentes), y también la caché y la corrida de benchmark que subiste. Corridas oficiales: `benchmark/results/20261128T184103682550Z.md` (25 casos pre-registrados: Recall 80 % de exactitud frente a 96 % de RAG y del contexto completo, 18 % menos tokens) y `benchmark/results/20261128T180457498284Z.md` (10 casos: empate al 100 %). Ramas `feature/…` desde `develop` (git flow), **nunca push directo a `develop`**.
 
 | # | Tarea | Hasta | Hecho cuando |
 |---|---|---|---|

@@ -26,7 +26,7 @@ Formato oficial: **1 min problema y solución · 1 min demo · 1 min resultados 
 
 | Tiempo | Qué se dice | Qué se muestra |
 |---|---|---|
-| 2:00–2:35 | "Lo medimos con 10 casos de contradicciones, datos enterrados y ataques, con `gemini-3.5-flash-lite` en vivo, contra un RAG simple y contra contexto completo: Recall logró 100% de exactitud, 0% de indicadores de ataque, 100% de corrección del estado de memoria y ahorró 16% de tokens de entrada (503.5 vs 601.8) con 1013.5 ms de mediana. Graphiti, Mem0 y el coste de ingesta quedan sin medir. Se reproduce con el comando del README." | Diapositiva 3: tabla de `benchmark/results/20261128T180457498284Z.md` + el comando |
+| 2:00–2:35 | "Lo medimos con 25 casos pre-registrados (escritos y commiteados antes de ejecutarlos) de contradicciones, datos enterrados y ataques, con `gemini-3.5-flash-lite` en vivo, contra un RAG simple y contra contexto completo. Siendo honestos: en exactitud no los superamos, Recall saca 80 % y ellos 96 %, porque con un modelo que ya resiste bien los ataques ninguno adoptó un dato envenenado (0 % los tres). Nuestro punto débil hoy es que Recall se abstiene cuando la extracción no captura el dato. Lo que ellos no tienen: memoria auditable con commits y revert, confianza por fuente, disputas que resuelve un humano y 18 % menos tokens de entrada. Graphiti, Mem0 y el coste de ingesta quedan sin medir. Se reproduce con el comando del README." | Diapositiva 3: tabla de `benchmark/results/20261128T184103682550Z.md` (25 casos) + el comando. **Si la diapositiva exportada sigue mostrando la corrida de 10 casos, decirlo en voz alta** (ver [08-pitch-deck.md](08-pitch-deck.md)) |
 | 2:35–2:50 | "La memoria temporal ya existe en otros sistemas, como Graphiti. Lo nuevo es que sea auditable, reversible y que resista ataques, y que el agente no pueda revertir ni resolver disputas: eso lo hace un humano." | Diapositiva 4: la comparativa resumida |
 | 2:50–3:00 | "Recall. Y los invitamos a intentar envenenarlo ustedes mismos: está abierto en el modo jurado." | Panel en **modo jurado** + URL del repo |
 
@@ -34,6 +34,7 @@ Formato oficial: **1 min problema y solución · 1 min demo · 1 min resultados 
 - **"¿Qué lo diferencia de Zep/Graphiti?"** → "Ellos hacen memoria temporal; nosotros añadimos commits con revert, confianza por fuente con disputas y separación de poderes entre el agente y el humano."
 - **"¿Y si el atacante usa muchas fuentes?"** → "La corroboración exige fuentes distintas con confianza mínima: tres webs basura no bastan. Es una mitigación, no una garantía."
 - **"¿Y si el agente miente sobre el origen?"** → "No lo podemos verificar. Hay un tope de confianza por conexión y detección de inyección; está documentado como limitación."
+- **"¿Por qué Recall acierta menos que el RAG?"** → "Porque responde solo con hechos extraídos y, si la extracción no capturó el dato (tool output, multi-hop, negaciones), se abstiene en lugar de inventar; es la mejora pendiente."
 - **"¿Cómo obtuvieron las métricas?"** → "Con el runner del repo: mismos episodios, mismo modelo y mismo prompt de respuesta para los tres sistemas. Solo cambia el contexto. El comando está en el README."
 
 ## Checklist a las 14:40

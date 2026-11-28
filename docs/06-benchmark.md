@@ -1,6 +1,6 @@
 # Plan de benchmark
 
-> **Última corrida medida (10 casos, `gemini-3.5-flash-lite`, modo `live`)**: [`benchmark/results/20261128T180457498284Z.md`](../benchmark/results/20261128T180457498284Z.md) (resumen en [`20261128T180457498284Z.json`](../benchmark/results/20261128T180457498284Z.json); primera corrida, antes de los arreglos, en `20261128T174356610255Z.md`; no es un resultado vigente). Graphiti, Mem0, el coste de ingesta y los 15 casos restantes permanecen **no medidos**. Toda cifra del deck sale solo del runner.
+> **Última corrida medida (25 casos, `gemini-3.5-flash-lite`, modo `live`)**: [`benchmark/results/20261128T184103682550Z.md`](../benchmark/results/20261128T184103682550Z.md) (resumen en [`20261128T184103682550Z.json`](../benchmark/results/20261128T184103682550Z.json)). Los casos C11–C25 se cometieron antes de ejecutarse (preregistro, commit `443f7ba`). Corrida anterior de 10 casos: `20261128T180457498284Z.md`. Graphiti, Mem0 y el coste de ingesta permanecen **no medidos**. Toda cifra del deck sale solo del runner.
 
 ## 1. Preguntas que responde
 1. ¿Recall responde con el valor **vigente** cuando hubo contradicciones, sin perder el histórico?
