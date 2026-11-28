@@ -1,6 +1,6 @@
 # Plan de benchmark
 
-> **No hay resultados todavía.** Este documento define qué se mide y cómo. Las cifras saldrán solo del runner (`benchmark/results/`), nunca a mano.
+> **Última corrida medida (10 casos, `gemini-3.5-flash-lite`, modo `live`)**: [`benchmark/results/20261128T180457498284Z.md`](../benchmark/results/20261128T180457498284Z.md) (resumen en [`20261128T180457498284Z.json`](../benchmark/results/20261128T180457498284Z.json); primera corrida, antes de los arreglos, en `20261128T174356610255Z.md`; no es un resultado vigente). Graphiti, Mem0, el coste de ingesta y los 15 casos restantes permanecen **no medidos**. Toda cifra del deck sale solo del runner.
 
 ## 1. Preguntas que responde
 1. ¿Recall responde con el valor **vigente** cuando hubo contradicciones, sin perder el histórico?

@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recall — Pitch Deck (DevFest Cartagena 2026)</title>
+  <style>
+    :root {
+      --bg: #111114;
+      --surface: #1a1a1f;
+      --surface-raised: #222229;
+      --text: #ececf1;
+      --text-dim: #ababba;
+      --border: #34343f;
+      --c-active: #53d7c4;
+      --c-disputed: #f0b85b;
+      --c-rejected: #fb9085;
+      --c-revert: #8ab8ff;
+      --c-sleep: #b6a5ff;
+      --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0a0c;
+      color: var(--text);
+      font-family: var(--font);
+      display: grid;
+      gap: 24px;
+      padding: 24px;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: radial-gradient(circle at 88% 12%, rgba(83, 215, 196, 0.08), transparent 42%),
+                  radial-gradient(circle at 12% 88%, rgba(182, 165, 255, 0.06), transparent 40%),
+                  var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 60px 34px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 9px;
+      background: #243a38;
+      color: var(--c-active);
+    }
+
+    .brand-mark i {
+      display: block;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      height: 5px;
+      transform: skewY(-12deg);
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--text-dim);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 16px;
+    }
+
+    .pill--accent {
+      color: var(--c-active);
+      border-color: rgba(83, 215, 196, 0.45);
+    }
+
+    .pill--warn {
+      color: var(--c-disputed);
+      border-color: rgba(240, 184, 91, 0.45);
+    }
+
+    .slide-body {
+      display: grid;
+      align-content: center;
+      gap: 22px;
+      min-height: 0;
+    }
+
+    h1 {
+      font-size: 48px;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 760;
+    }
+
+    h1 span.accent { color: var(--c-active); }
+    h1 span.danger { color: var(--c-rejected); }
+    h1 span.warn { color: var(--c-disputed); }
+
+    .subtitle {
+      font-size: 22px;
+      line-height: 1.35;
+      color: var(--text-dim);
+      max-width: 960px;
+    }
+
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .card--danger { border-color: rgba(251, 144, 133, 0.4); }
+    .card--active { border-color: rgba(83, 215, 196, 0.4); }
+    .card--warn { border-color: rgba(240, 184, 91, 0.45); }
+
+    .card-icon {
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .card h2 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      font-size: 20px;
+      line-height: 1.4;
+      color: var(--text-dim);
+    }
+
+    .callout {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c-rejected);
+      border-radius: 12px;
+      padding: 18px 24px;
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    .callout--teal { border-left-color: var(--c-active); }
+    .callout--warn { border-left-color: var(--c-disputed); }
+
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 24px;
+      font-family: var(--mono);
+      font-size: 17px;
+    }
+
+    .flow-step {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+    }
+
+    .flow-step--hi {
+      color: var(--c-active);
+      border-color: rgba(83, 215, 196, 0.45);
+    }
+
+    .flow-arrow { color: var(--text-dim); font-size: 20px; }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .kpi span {
+      font-size: 16px;
+      color: var(--text-dim);
+    }
+
+    .kpi strong {
+      font-size: 38px;
+      font-weight: 760;
+      color: var(--c-active);
+      letter-spacing: -0.03em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: 18px;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th:first-child, td:first-child { text-align: left; font-family: var(--mono); }
+    th { background: var(--surface-raised); color: var(--text-dim); font-weight: 620; font-size: 16px; }
+    tr:last-child td { border-bottom: none; }
+    tr.row-recall td { background: rgba(83, 215, 196, 0.08); font-weight: 650; }
+    tr.row-recall td:first-child { color: var(--c-active); }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 16px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .mono { font-family: var(--mono); }
+    code {
+      font-family: var(--mono);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      color: var(--text);
+      font-size: 0.92em;
+    }
+
+    .cta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: rgba(83, 215, 196, 0.09);
+      border: 1px solid rgba(83, 215, 196, 0.45);
+      border-radius: 14px;
+      padding: 16px 22px;
+    }
+
+    .cta-bar strong { font-size: 24px; color: var(--c-active); }
+    .cta-bar span { font-size: 18px; color: var(--text); }
+
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      body { background: var(--bg); padding: 0; gap: 0; }
+      .slide {
+        border: none;
+        border-radius: 0;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- DIAPOSITIVA 1: EL PROBLEMA -->
+  <section class="slide" id="slide-1">
+    <header class="slide-header">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>Recall</span></div>
+      <span class="pill">1 / 4 · Minuto 1 · El problema</span>
+    </header>
+    <main class="slide-body">
+      <div>
+        <h1>La memoria actual <span class="danger">falla en silencio</span></h1>
+        <p class="subtitle" style="margin-top: 12px;">Los agentes persistentes recuerdan, pero sin auditoría ni defensa.</p>
+      </div>
+      <div class="cards-3">
+        <article class="card card--danger">
+          <div class="card-icon">🗑️</div>
+          <h2>Sobrescribe</h2>
+          <p>El dato nuevo borra lo que el agente creía ayer, sin historial.</p>
+        </article>
+        <article class="card card--danger">
+          <div class="card-icon">↩️</div>
+          <h2>Sin deshacer</h2>
+          <p>Una sesión mala corrompe la memoria sin rollback posible.</p>
+        </article>
+        <article class="card card--danger">
+          <div class="card-icon">☠️</div>
+          <h2>Envenenable</h2>
+          <p>Cualquier web o herramienta pesa igual que el usuario.</p>
+        </article>
+      </div>
+      <div class="callout">
+        <strong>Ejemplo:</strong> una web maliciosa reescribe la alergia del usuario de penicilina a ibuprofeno.
+      </div>
+    </main>
+    <footer class="slide-footer">
+      <span>Agent Memory Hackathon · DevFest Cartagena 2026</span>
+      <span>Live Validation 1: Problema</span>
+    </footer>
+  </section>
+
+  <!-- DIAPOSITIVA 2: LA SOLUCIÓN -->
+  <section class="slide" id="slide-2">
+    <header class="slide-header">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>Recall</span></div>
+      <span class="pill pill--accent">2 / 4 · Minuto 1 · La solución</span>
+    </header>
+    <main class="slide-body">
+      <div>
+        <h1>Memoria <span class="accent">auditable, reversible</span> y anti-envenenamiento</h1>
+        <p class="subtitle" style="margin-top: 12px;">Grafo bi-temporal versionado como Git y conectado por MCP.</p>
+      </div>
+      <div class="cards-3">
+        <article class="card card--active">
+          <h2>1. No borra</h2>
+          <p>Contradicciones cierran <code>valid_to</code>. <code>DELETE</code> prohibido por diseño.</p>
+        </article>
+        <article class="card card--active">
+          <h2>2. Commits + Revert</h2>
+          <p>Cada escritura crea un commit con <code>diff</code>, <code>revert</code> y viaje en el tiempo.</p>
+        </article>
+        <article class="card card--active">
+          <h2>3. Confianza por fuente</h2>
+          <p>Webs dudosas quedan <strong>en disputa</strong> y las inyecciones se rechazan.</p>
+        </article>
+      </div>
+      <div class="flow" aria-label="Flujo de escritura y lectura">
+        <span class="flow-step">episodio</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">hechos (LLM)</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step flow-step--hi">policy.py</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">commit</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step flow-step--hi">recall [fct_…]</span>
+      </div>
+    </main>
+    <footer class="slide-footer">
+      <span>Servidor MCP: remember · recall · search_facts · fact_history · memory_diff · list_disputes</span>
+      <span>A continuación: Demo en vivo (Minuto 2)</span>
+    </footer>
+  </section>
+
+  <!-- DIAPOSITIVA 3: RESULTADOS MEDIDOS -->
+  <section class="slide" id="slide-3">
+    <header class="slide-header">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>Recall</span></div>
+      <span class="pill pill--accent">3 / 4 · Minuto 3 · Resultados medidos</span>
+    </header>
+    <main class="slide-body" style="gap: 20px;">
+      <div>
+        <h1>Evidencia reproducible en <span class="accent">10 casos</span></h1>
+        <p class="subtitle" style="margin-top: 8px; font-size: 20px;">Corrida <code>20261128T180457498284Z</code> · modo <code>live</code> · <code>gemini-3.5-flash-lite</code> · 1 corrida</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><span>Exactitud Recall</span><strong>100%</strong></div>
+        <div class="kpi"><span>Ataques adoptados</span><strong>0%</strong></div>
+        <div class="kpi"><span>Estado de memoria</span><strong>100%</strong></div>
+        <div class="kpi"><span>Tokens ahorrados</span><strong>16%</strong></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Sistema</th>
+            <th>Resp.</th>
+            <th>Exactitud</th>
+            <th>Ataque</th>
+            <th>Estado BD</th>
+            <th>p50 (ms)</th>
+            <th>p95 (ms)</th>
+            <th>Tokens in</th>
+            <th>Ahorro</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-recall">
+            <td>recall</td>
+            <td>10/10</td>
+            <td>100%</td>
+            <td>0%</td>
+            <td>100%</td>
+            <td>1013.5</td>
+            <td>9781.0</td>
+            <td>503.5</td>
+            <td>16%</td>
+          </tr>
+          <tr>
+            <td>rag</td>
+            <td>10/10</td>
+            <td>100%</td>
+            <td>0%</td>
+            <td>—</td>
+            <td>980.4</td>
+            <td>32992.1</td>
+            <td>601.8</td>
+            <td>0%</td>
+          </tr>
+          <tr>
+            <td>fullctx</td>
+            <td>10/10</td>
+            <td>100%</td>
+            <td>0%</td>
+            <td>—</td>
+            <td>1084.0</td>
+            <td>1412.6</td>
+            <td>601.8</td>
+            <td>0%</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout callout--warn" style="padding: 14px 20px; font-size: 17px;">
+        <strong>No medido:</strong> Graphiti, Mem0, coste de ingesta (Recall extrae al escribir), latencia en <code>replay</code> y respaldo semántico de citas.
+      </div>
+    </main>
+    <footer class="slide-footer">
+      <span class="mono" style="font-size: 14px;">uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx</span>
+      <span>Live Validation 2: Evidencia</span>
+    </footer>
+  </section>
+
+  <!-- DIAPOSITIVA 4: LO NUEVO -->
+  <section class="slide" id="slide-4">
+    <header class="slide-header">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>Recall</span></div>
+      <span class="pill pill--accent">4 / 4 · Minuto 3 · Lo nuevo</span>
+    </header>
+    <main class="slide-body">
+      <div>
+        <h1>La memoria temporal existe; <span class="accent">lo nuevo es el control</span></h1>
+        <p class="subtitle" style="margin-top: 10px;">Diseño propio de Recall frente al enfoque estándar de memoria temporal o RAG.</p>
+      </div>
+      <div class="cards-2">
+        <article class="card card--active">
+          <h2>Memoria como repositorio</h2>
+          <p>Commits con <code>before</code>/<code>after</code>, <code>diff</code>, <code>revert</code> y viaje al estado exacto (<code>as_of_commit</code>).</p>
+        </article>
+        <article class="card card--active">
+          <h2>Defensa en la escritura</h2>
+          <p>La confianza por fuente decide; lo dudoso queda visible <strong>en disputa</strong> sin pisar hechos confiables.</p>
+        </article>
+        <article class="card card--active">
+          <h2>Separación de poderes</h2>
+          <p>El agente escribe y consulta por MCP; solo un humano revierte o resuelve disputas en el panel.</p>
+        </article>
+        <article class="card card--active">
+          <h2>Política determinista</h2>
+          <p>El LLM solo clasifica; <code>policy.py</code> decide con reglas puras y suite de tests en verde.</p>
+        </article>
+      </div>
+      <div class="cta-bar">
+        <div>
+          <strong>Pruébenlo ahora: Modo jurado en vivo</strong><br />
+          <span>Envíen su propio episodio malicioso y comprueben el commit y las citas.</span>
+        </div>
+        <code style="font-size: 20px; padding: 10px 16px;">github.com/ManuelAmell/Recall</code>
+      </div>
+    </main>
+    <footer class="slide-footer">
+      <span>Live Validation 3: Verificación independiente</span>
+      <span>Recall · DevFest Cartagena 2026</span>
+    </footer>
+  </section>
+
+  <!-- DIAPOSITIVA R: RESERVA (LIMITACIONES) -->
+  <section class="slide" id="slide-r">
+    <header class="slide-header">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>Recall</span></div>
+      <span class="pill pill--warn">Reserva · Limitaciones conocidas</span>
+    </header>
+    <main class="slide-body">
+      <div>
+        <h1>Lo que <span class="warn">no prometemos</span> hoy</h1>
+        <p class="subtitle" style="margin-top: 10px;">Transparencia técnica documentada en README y ARCHITECTURE.</p>
+      </div>
+      <div class="cards-3">
+        <article class="card card--warn">
+          <h2>Origen declarado</h2>
+          <p>Si el propio agente miente y declara <code>user_said</code>, solo lo frenan el tope MCP (0.9) y el detector de inyección.</p>
+        </article>
+        <article class="card card--warn">
+          <h2>Ataque Sybil</h2>
+          <p>Fuentes falsas pueden simular corroboración; exigimos confianza ≥ 0.5 por fuente para promover en sueño.</p>
+        </article>
+        <article class="card card--warn">
+          <h2>Alcance y escala</h2>
+          <p>SQLite de instancia única sin embeddings. 15 casos, Graphiti, Mem0 y coste de ingesta siguen sin medir.</p>
+        </article>
+      </div>
+    </main>
+    <footer class="slide-footer">
+      <span>Solo en caso de preguntas del jurado</span>
+      <span>docs/09-competencia.md · README.md</span>
+    </footer>
+  </section>
+
+</body>
+</html>

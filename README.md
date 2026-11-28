@@ -3,7 +3,7 @@
 > Memoria para agentes de IA que se puede **auditar**, **revertir** y que **resiste el envenenamiento**. Se expone como servidor MCP.
 
 Proyecto para el **Agent Memory Hackathon — "Build a Better Memory for AI Agents"** (DevFest Cartagena, 28 de noviembre de 2026).
-Estado: **prototipo funcional**. El código existe y los comandos de [Cómo ejecutarlo](#cómo-ejecutarlo) están verificados sobre `develop`; las piezas que faltan se listan en [Qué está hecho](#qué-está-hecho).
+Estado: **prototipo funcional** (núcleo Python, API REST, servidor MCP, panel React, benchmark y caché offline de demo). El código existe y los comandos de [Cómo ejecutarlo](#cómo-ejecutarlo) están verificados sobre `develop`; las piezas que faltan se listan en [Qué está hecho](#qué-está-hecho). Diapositivas del pitch: [docs/pitch/](docs/pitch/) ([PDF](docs/pitch/recall-pitch-deck.pdf) · [HTML](docs/pitch/deck.html)).
 
 ---
 
@@ -166,6 +166,16 @@ RECALL_LLM_MODE=replay RECALL_LLM_PROVIDER=gemini RECALL_DEMO=1 uv run recall-ap
 
 Con los valores por defecto (`anthropic`), el mismo `replay` falla con `llm_replay_miss` porque las claves se calculan con el nombre del modelo. Para usar otro modelo o cambiar los prompts, vuelve a grabar con `RECALL_LLM_MODE=record`.
 
+### Ejecutar el benchmark
+
+Desde la raíz del repo (ver [benchmark/README.md](benchmark/README.md)):
+
+```bash
+uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx
+```
+
+Corrida oficial: [benchmark/results/20261128T180457498284Z.md](benchmark/results/20261128T180457498284Z.md) (10 casos, `live` con `gemini-3.5-flash-lite`). Recall: 100 % de exactitud, 0 % en indicadores de ataque, 100 % de corrección del estado y 16 % de ahorro de tokens de entrada frente a contexto completo; en exactitud empata con RAG y contexto completo en este lote corto.
+
 ## Qué está hecho
 
 Lo que existe y se puede ejecutar en este repo:
@@ -262,17 +272,17 @@ Capturas reales del panel con el backend en modo `replay` (guion de la demo, tem
 - Recall **no puede verificar** el `origin` que declara un agente. Si el propio agente está comprometido y declara `user_said`, solo lo frenan el tope de confianza por conexión y el detector de inyecciones.
 - La corroboración por varias fuentes se puede engañar con fuentes falsas que parezcan independientes (ataque *sybil*). Por eso se exige confianza mínima por fuente.
 - Pensado para una sola instancia con SQLite. No escala horizontalmente.
-- No hay resultados de benchmark publicados todavía. Se publicarán en `benchmark/results/` cuando se ejecuten.
+- Benchmark medido sobre 10 casos en modo `live` con `gemini-3.5-flash-lite` ([benchmark/results/20261128T180457498284Z.md](benchmark/results/20261128T180457498284Z.md)): Recall logró 100% de exactitud, 0% en indicadores de ataque (3 casos), 100% de corrección del estado, 1013.5 ms p50 y 16% de ahorro de tokens de entrada (503.5 vs 601.8), igualando el 100% de exactitud y 0% en indicadores de ataque de RAG y contexto completo en este lote corto. Los 15 casos restantes de `docs/06-benchmark.md`, Graphiti, Mem0 y el coste de ingesta siguen **no medidos**.
 
 ## Qué se hizo antes y durante el evento
 
 En cumplimiento de las reglas 6.1.6 y 6.1.7 de las bases:
 - **Antes del evento**: documentación, diseño, plan, prompts y el dataset de casos (`docs/`, `*.md`, `backend/src/recall/prompts/` y `benchmark/dataset/`).
-- **Durante el evento** (28/11/2026, 10:40–14:30): todo el código fuente. El historial de commits lo refleja.
+- **Durante el evento** (28/11/2026, 10:40–14:30): todo el código fuente (`backend/`, `frontend/`, `benchmark/baselines/`, `benchmark/runner/`), la corrida de resultados (`benchmark/results/`) y los fixtures de demo (`demo/fixtures/`). El historial de commits lo refleja.
 
 ## Componentes de terceros
 
-FastAPI, Pydantic, SDK de MCP para Python, SDK de Anthropic (`anthropic`), rapidfuzz, SQLite/FTS5, React, Vite y react-force-graph. Cada uno con su licencia original. Modelos: Claude (Anthropic) y, opcionalmente, modelos locales vía Ollama.
+FastAPI, Uvicorn, Pydantic, pydantic-settings, SDK de MCP para Python (`mcp`), SDK de Anthropic (`anthropic`), httpx, rapidfuzz, python-ulid, python-dotenv, SQLite/FTS5, React, Vite y `react-force-graph-2d`. Cada uno con su licencia original. Modelos: Gemini (`gemini-3.5-flash-lite`, usado en el benchmark y la caché offline) y Claude (Anthropic). El modo `ollama` está declarado en configuración pero no implementado.
 
 ## Licencia
 

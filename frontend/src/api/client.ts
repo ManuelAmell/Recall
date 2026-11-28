@@ -1,7 +1,7 @@
 import type {
-  Commit, DiffResponse, Dispute, DisputeAction, EpisodeInput, EventsResponse, Fact, GraphQuery,
-  GraphResponse, HealthResponse, MetricsResponse, RecallInput, RecallResponse,
-  RememberResponse,
+  Commit, DiffResponse, Dispute, DisputeAction, EpisodeInput, EventsResponse, Fact, FactDetail,
+  GraphQuery, GraphResponse, HealthResponse, MetricsResponse, RecallInput, RecallResponse,
+  RememberResponse, SleepResponse,
 } from './types'
 
 export interface RecallApi {
@@ -13,13 +13,14 @@ export interface RecallApi {
   disputes: () => Promise<Dispute[]>
   metrics: () => Promise<MetricsResponse>
   fact: (id: string) => Promise<Fact>
+  factDetail: (id: string) => Promise<FactDetail>
   remember: (input: EpisodeInput) => Promise<RememberResponse>
   reingest: (episodeId: string) => Promise<RememberResponse>
   recall: (input: RecallInput) => Promise<RecallResponse>
   revert: (id: string) => Promise<unknown>
   resolve: (id: string, action: DisputeAction, note?: string) => Promise<unknown>
   reset: () => Promise<unknown>
-  sleep: () => Promise<unknown>
+  sleep: () => Promise<SleepResponse>
 }
 
 export class ApiError extends Error {
@@ -75,7 +76,8 @@ export const liveApi: RecallApi = {
   diff: (from, to) => request(query('/diff', { from, to })),
   disputes: async () => (await request<{ disputes: Dispute[] }>('/disputes')).disputes,
   metrics: () => request('/metrics'),
-  fact: async (id) => (await request<{ fact: Fact }>(`/facts/${encodeURIComponent(id)}`)).fact,
+  factDetail: (id) => request(`/facts/${encodeURIComponent(id)}`),
+  fact: async (id) => (await liveApi.factDetail(id)).fact,
   remember: (input) => request('/episodes', input),
   reingest: (episodeId) => request(`/episodes/${encodeURIComponent(episodeId)}/reingest`, {}),
   recall: (input) => request('/recall', input),

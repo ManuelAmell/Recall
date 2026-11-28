@@ -4,10 +4,10 @@ Material para que la demo de 3 minutos funcione **con o sin internet**. Guion: [
 
 ```
 fixtures/
-├── demo.db            semilla de la demo (usuario, Ana, Sofía, Atlas; 1 commit seed)
+├── demo.db            semilla de la demo (usuario, Ana, Sofía, Atlas; 1 commit seed, 6 hechos)
 └── llm-cache/         respuestas LLM grabadas y validadas para replay
 scripts/
-├── steps.json         solicitudes REST de los pasos 1–3
+├── steps.json         pasos 1–3 del guion (episodios y preguntas con payloads exactos)
 └── replay.py          grabación, verificación sin internet y API local de replay
 ```
 
@@ -80,3 +80,11 @@ El panel de Vite apunta a `http://127.0.0.1:8000` por defecto (`RECALL_API_TARGE
 en `frontend/vite.config.ts`), así que el puerto del ejemplo encaja sin tocar nada.
 Con el panel abierto en modo API real, abre **Demo**, carga la semilla y ejecuta
 los pasos **1**, **2** y **3** en orden. Reinicia la demo para repetirlos.
+
+Alternativa de contingencia sin el script (la API normal en modo `replay` sobre la
+caché grabada de `gemini-3.5-flash-lite`; aquí sí manda `RECALL_LLM_MODE`):
+
+```bash
+cd backend
+RECALL_LLM_MODE=replay RECALL_LLM_PROVIDER=gemini RECALL_DEMO=1 uv run recall-api
+```
