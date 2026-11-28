@@ -4,13 +4,13 @@
 
 | # | Riesgo | Prob. | Impacto | Prevención | Plan B en vivo (≤ 10 s) |
 |---|---|---|---|---|---|
-| R1 | **Sin internet** o wifi saturado | Alta | Crítico | Todo el guion grabado en modo `record` (H7) en `demo/fixtures/llm-cache/` | Reiniciar con `RECALL_LLM_MODE=replay` (script `demo/scripts/offline.sh`). El panel y el MCP son locales |
+| R1 | **Sin internet** o wifi saturado | Alta | Crítico | Todo el guion grabado en modo `record` (H7) en `demo/fixtures/llm-cache/` | Reiniciar con `RECALL_LLM_MODE=replay RECALL_LLM_PROVIDER=gemini RECALL_DEMO=1 uv run recall-api`. El panel y el MCP son locales |
 | R2 | **API del LLM caída, lenta o con rate limit** | Media | Crítico | Timeout de 8 s en el gateway. Prueba de latencia 10 min antes | Igual que R1. El gateway pasa a `replay` automáticamente si `live` falla y el prompt está en el caché (se indica con la insignia) |
 | R3 | **El LLM responde distinto que en el ensayo** (otra extracción) | Media | Alto | Temperatura 0. En la demo se usa `replay` aunque haya red si el ensayo mostró variaciones | Pasar a `replay`. El presentador sigue con el guion |
 | R4 | Prompt de Claude Code distinto al grabado, así que el replay no encuentra la clave | Media | Alto | Los prompts se pegan desde un archivo y no se teclean | Ejecutar el paso desde el botón del `DemoPanel` (usa REST con el payload exacto) |
 | R5 | **El MCP no conecta** en Claude Code | Baja | Alto | Probarlo con `/mcp` en el checklist. Ruta absoluta en la configuración | Hacer los pasos desde el `DemoPanel`. La historia se mantiene (el panel es el protagonista) |
 | R6 | El panel se cuelga o el grafo se vuelve ilegible | Baja | Alto | Filtro de `archived`/`rejected` por defecto. Probado con `demo.db` | Recargar la página: el estado vive en la BD, no en el navegador |
-| R7 | **Base de datos de la demo corrupta** o con ensayos previos | Media | Alto | `demo.db` versionado en `demo/fixtures/` | `POST /api/demo/reset` o `demo/scripts/reset.sh` (copia el archivo) |
+| R7 | **Base de datos de la demo corrupta** o con ensayos previos | Media | Alto | `demo.db` versionado en `demo/fixtures/` | `POST /api/demo/reset` (con `RECALL_DEMO=1`) o `uv run recall-seed demo --force` |
 | R8 | Portátil o proyector incompatible, resolución baja | Media | Medio | Probar el HDMI/USB-C en cuanto se pueda. Tema oscuro y zoom al 125 % | Segundo portátil con el repo clonado y el modo `replay` probado |
 | R9 | Pasarse de los 3 minutos | Alta | Medio | 3 ensayos cronometrados. Las frases están en el guion | Saltar la mención del revert (1:45–2:00). El ataque nunca se salta |
 | R11 | **El jurado hace preguntas propias en modo replay** (no están en el caché) | Alta si estamos en replay | Alto | La demo principal va en `live` | Si no hay red: `RECALL_LLM_MODE=ollama` para sus consultas y se declara. Nunca fingir una respuesta |
@@ -37,11 +37,11 @@
 | La defensa bloquea al usuario legítimo | Enseñar C10 (corrección legítima) si preguntan |
 | Seguridad sobrevendida | Limitaciones en el README y una diapositiva de reserva |
 
-## 4. Scripts de contingencia (los crea D en `demo/scripts/`)
+## 4. Procedimientos de contingencia (verificados en el repo)
 
-| Script | Qué hace |
+| Situación | Comando / acción real |
 |---|---|
-| `reset.sh` | Detiene la API, copia `demo/fixtures/demo.db` a `backend/data/recall.db` y la reinicia |
-| `offline.sh` | Reinicia la API con `RECALL_LLM_MODE=replay` |
-| `attack.sh` | Envía por REST los 2 episodios del ataque (equivale al paso 4 del `DemoPanel`) |
-| `healthcheck.sh` | Comprueba la API, el MCP, el modo LLM y la latencia de un `recall`. Imprime OK/FAIL |
+| Restaurar semilla | Botón **Cargar datos de demo** en `DemoPanel` (`POST /api/demo/reset` con `RECALL_DEMO=1`) o `uv run recall-seed demo --db ./data/recall.db --force` |
+| Pasar a modo offline | Reiniciar API con `RECALL_LLM_MODE=replay RECALL_LLM_PROVIDER=gemini RECALL_DEMO=1 uv run recall-api` |
+| Lanzar ataque de demo | Paso `2` en `DemoPanel` (o enviar los cuerpos de `demo/scripts/steps.json` vía `POST /api/episodes`) |
+| Verificar salud | `GET /api/health` (devuelve `status`, `head_commit_id`, `llm_mode`) y una consulta `POST /api/recall` en `Modo jurado` |

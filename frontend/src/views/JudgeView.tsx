@@ -89,7 +89,11 @@ export function JudgeView({ onRemember, onReingest, onRecall, onFactSelect }: Ju
       {episodeError && <p className="view-notice view-notice--error" role="alert">{episodeError}</p>}
       {episode && <article className="view-notice" aria-live="polite">
         <p>{episode.duplicate ? "Este episodio ya estaba registrado." : "Episodio registrado."} <IdChip id={episode.commit_id} /></p>
-        {episode.failure_reason && <p className="episode-warning">El episodio se guardó, pero no se pudieron extraer sus hechos.</p>}
+        {episode.failure_reason && <p className="view-notice view-notice--warn" role="status">
+          {episode.failure_reason === "extraction_failed"
+            ? "Aviso: el episodio se guardó, pero falló la extracción de hechos (extraction_failed)."
+            : `Aviso: el episodio se guardó con observación (${episode.failure_reason}).`}
+        </p>}
         {episode.failure_reason === "extraction_failed" && onReingest && <div className="view-actions">
           <button type="button" className="button" disabled={pending !== null} onClick={() => void reingest(episode.episode_id)}>
             {pending === "reingest" ? "Reprocesando…" : "Reprocesar extracción"}

@@ -1,4 +1,4 @@
-import type { Commit, CommitKind, HealthResponse, MetricsResponse } from './api/types'
+import type { Commit, CommitKind, HealthResponse, MetricsResponse, SleepResponse } from './api/types'
 
 const kindLabels: Record<CommitKind, string> = {
   seed: 'Semilla', ingest: 'Ingesta', sleep: 'Sueño', revert: 'Reversión', resolve: 'Resolución',
@@ -16,6 +16,13 @@ export function formatDate(value: string): string {
 export function shortId(value?: string | null) {
   if (!value) return '—'
   return value.length > 14 ? value.slice(0, 4) + '…' + value.slice(-6) : value
+}
+
+export function formatSleepSummary(result: SleepResponse): string {
+  const counts = `merged: ${result.merged}, archived: ${result.archived}, promoted: ${result.promoted}, summaries: ${result.summaries}`
+  return result.commit_id
+    ? `Ciclo de sueño completado (${shortId(result.commit_id)} · ${counts}).`
+    : `Ciclo de sueño sin cambios (${counts}).`
 }
 
 export function TopBar({ health, head, error, mock, demoOpen, onDemo, onSleep, busy }: {

@@ -201,6 +201,11 @@
   border-color: color-mix(in srgb, var(--c-rejected) 45%, var(--border));
 }
 
+.view-notice--warn {
+  color: var(--c-disputed);
+  border-color: color-mix(in srgb, var(--c-disputed) 45%, var(--border));
+}
+
 .graph-controls { align-items: end; padding: 0 1rem; }
 .graph-controls > label:first-child { flex: 1 1 14rem; }
 .graph-filter {
