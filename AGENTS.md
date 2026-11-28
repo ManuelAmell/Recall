@@ -87,7 +87,7 @@ uv run python -m benchmark.runner --system recall --system rag --system fullctx
 2. Los tests que llaman al LLM usan el modo `replay` con fixtures de `backend/tests/fixtures/`. **Ningún test necesita internet.**
 3. Antes de dar algo por terminado: `pytest` en verde, `ruff` limpio y, si tocaste el frontend, `npm run build` en verde.
 4. Commits convencionales: `feat|fix|refactor|docs|test|chore|perf|ci: descripción`. **Los agentes no hacen commit ni push salvo que un humano lo pida.**
-5. Ramas cortas (`feat/…`) y merge a `main` en cada sincronización (11:30, 12:30, 13:40, 14:00) (ver [CONTRIBUTING.md](CONTRIBUTING.md)).
+5. Git flow: `feature/…` desde `develop` y merge a `develop` en cada sincronización (11:30, 12:30, 13:40, 14:00); `develop` → `main` solo en los hitos (ver [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Propiedad por persona (para no pisarse)
 
