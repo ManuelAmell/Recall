@@ -64,10 +64,12 @@ _DEFAULT_LABELS: dict[Origin, str] = {
 
 @dataclass(frozen=True)
 class IngestOutcome:
-    """Lo que devuelve el pipeline: cambios del commit `ingest` y si hubo inyección."""
+    """Lo que devuelve el pipeline: cambios del commit `ingest`, si hubo inyección y, si
+    la ingesta falló sin hechos (p. ej. `extraction_failed`), el motivo."""
 
     changes: Sequence[FactChange] = field(default_factory=tuple)
     injection_suspected: bool = False
+    failure_reason: str | None = None
 
 
 IngestPipeline = Callable[[sqlite3.Connection, Episode, Source, LLMGateway | None], IngestOutcome]
@@ -85,6 +87,7 @@ class RememberResult(BaseModel):
     duplicate: bool
     injection_suspected: bool
     facts: list[Fact]
+    failure_reason: str | None = None
 
 
 class FactView(BaseModel):
@@ -185,6 +188,7 @@ class RecallService:
             duplicate=False,
             injection_suspected=outcome.injection_suspected,
             facts=self._facts_of_commit(new_commit.id),
+            failure_reason=outcome.failure_reason,
         )
 
     def seed(self, message: str = "seed", author: str = "system:seed") -> Commit:
