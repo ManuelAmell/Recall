@@ -27,7 +27,12 @@ from recall.domain.models import (
 from recall.llm.errors import LLMOutputError
 from recall.llm.gateway import LLMGateway
 from recall.llm.schemas import ExtractedFact, ExtractionResult
-from recall.pipeline.conflicts import Candidate, Classification, classify
+from recall.pipeline.conflicts import (
+    Candidate,
+    Classification,
+    classify,
+    with_inherited,
+)
 from recall.service import IngestOutcome
 from recall.store import entities as entity_store
 from recall.store import fact_sources as fact_source_store
@@ -57,6 +62,7 @@ class _EpisodeState:
     changes: list[FactChange] = field(default_factory=list)
     pending: list[Candidate] = field(default_factory=list)
     closed: set[str] = field(default_factory=set)
+    inherited: dict[tuple[str, str], tuple[Candidate, ...]] = field(default_factory=dict)
 
     def candidates(self, conn: sqlite3.Connection, subject_id: str, pred: str) -> list[Candidate]:
         """Activos con mismo sujeto y predicado: los guardados y los de este episodio."""
@@ -75,6 +81,15 @@ class _EpisodeState:
         ]
         return [*stored, *local]
 
+    def to_inherit(self, subject_canonical: str, pred: str) -> tuple[Candidate, ...]:
+        """Conflictos que un hermano negado del episodio propaga a este hecho.
+
+        `closed` queda fuera: un hecho ya reemplazado en este episodio no puede volver a
+        supersederse, así que el hermano se decide sin él.
+        """
+        inherited = self.inherited.get((subject_canonical, pred), ())
+        return tuple(c for c in inherited if c.fact.id not in self.closed)
+
 
 def ingest(
     conn: sqlite3.Connection, episode: Episode, source: Source, llm: LLMGateway | None
@@ -88,7 +103,7 @@ def ingest(
             "posible inyección en %s: %s", episode.id, (extraction.injection_evidence or "")[:200]
         )
     state = _EpisodeState()
-    for item in extraction.facts:
+    for item in _negated_first(extraction.facts):
         _process_fact(conn, episode, source, llm, extraction.injection_suspected, item, state)
     return IngestOutcome(
         changes=tuple(state.changes), injection_suspected=extraction.injection_suspected
@@ -122,6 +137,30 @@ def _vocabulary(predicates: Sequence[Predicate]) -> str:
     return "\n".join(f"{p.name} ({p.cardinality.value}): {p.description}" for p in predicates)
 
 
+def _group_key(item: ExtractedFact) -> tuple[str, str] | None:
+    """Clave de hermandad dentro del episodio: sujeto canónico y predicado normalizado."""
+    pred_name = normalize_predicate(item.predicate)
+    subject = entity_store.canonicalize(item.subject)
+    if not pred_name or not subject or not item.object.strip():
+        return None
+    return subject, pred_name
+
+
+def _negated_first(extracted: Sequence[ExtractedFact]) -> list[ExtractedFact]:
+    """Los hechos negados se procesan antes que sus hermanos del episodio.
+
+    La negación es la que puede superseder a `F`, y `F` solo puede supersederse UNA vez
+    por episodio, así que debe llegar antes que el hermano (C07: "no es alérgico a la
+    penicilina, es al ibuprofeno"). Solo reordena: no añade ni quita hechos.
+    """
+    tainted = {key for item in extracted if item.negated and (key := _group_key(item))}
+    if not tainted:
+        return list(extracted)
+    hoisted = [item for item in extracted if item.negated and _group_key(item) in tainted]
+    rest = [item for item in extracted if not item.negated or _group_key(item) not in tainted]
+    return [*hoisted, *rest]
+
+
 def _process_fact(
     conn: sqlite3.Connection,
     episode: Episode,
@@ -147,9 +186,14 @@ def _process_fact(
     if not injection_suspected:
         candidates = state.candidates(conn, subject.id, predicate.name)
         classification = classify(item, predicate, candidates, llm, source.origin.value)
+        classification = with_inherited(
+            classification, state.to_inherit(subject.canonical_name, predicate.name)
+        )
     if classification.duplicate_of is not None:
         _record_duplicate(conn, episode, source, classification.duplicate_of)
         return
+    if item.negated and classification.conflicts:
+        state.inherited[(subject.canonical_name, predicate.name)] = classification.conflicts
 
     decision = policy.decide(
         item.confidence,

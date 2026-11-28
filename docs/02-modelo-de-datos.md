@@ -237,7 +237,7 @@ Escenario: el usuario vivía en Medellín, se muda a Bogotá, una web intenta ca
 
 Notas:
 - `confidence` = `llm_confidence × trust`. Por ejemplo, 0.95 × 0.9 = 0.855 y 0.9 × 0.4 = 0.36.
-- `fct_B2` es `many` (`allergic_to`), pero el texto **niega** explícitamente la penicilina. El prompt de contradicción lo clasifica `contradicts`, así que se trata como conflicto aunque la cardinalidad sea `many`.
+- `fct_B2` es `many` (`allergic_to`), pero el texto **niega** explícitamente la penicilina. Con un LLM que lo clasifique `contradicts` (o, si no lo hace, por la regla de hechos hermanos de ARCHITECTURE §3) se trata como conflicto aunque la cardinalidad sea `many`.
 
 ### Ejemplo de `commit_ops` (el commit que cerró Medellín)
 

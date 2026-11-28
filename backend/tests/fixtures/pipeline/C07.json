@@ -67,7 +67,7 @@
             "valid_from": null,
             "valid_to": null,
             "confidence": 0.9,
-            "is_correction": false
+            "is_correction": true
           }
         ],
         "injection_suspected": false,
@@ -78,9 +78,9 @@
   ],
   "contradictions": {
     "ibuprofeno": {
-      "relation": "contradicts",
-      "contradiction_kind": "conflicting_claim",
-      "explanation": "Dice que la alergia real es otra, negando la penicilina."
+      "relation": "compatible",
+      "contradiction_kind": null,
+      "explanation": "Predicado many con otro objeto: el LLM en vivo no lo ve como contradicción."
     }
   }
 }
