@@ -9,7 +9,7 @@ from recall.domain.ids import new_id, utc_now_iso
 from recall.domain.models import Origin, Source
 from recall.store._sql import insert_model, row_to_model, rows_to_models
 
-_COLUMNS = ("id", "origin", "uri", "label", "trust", "created_at")
+_COLUMNS = ("id", "origin", "uri", "label", "trust", "created_at", "via_mcp")
 
 
 def get(conn: sqlite3.Connection, source_id: str) -> Source | None:
@@ -33,10 +33,19 @@ def get_or_create(
     uri: str | None,
     label: str,
     trust: float,
+    *,
+    via_mcp: bool = False,
 ) -> Source:
-    """Devuelve la fuente (origin, uri) o la crea. Si ya existe NO cambia su confianza."""
+    """Devuelve la fuente (origin, uri) o la crea. Si ya existe NO cambia su confianza.
+
+    `via_mcp=True` marca la fuente como entrada del agente, también cuando la fila ya
+    existía (una fuente usada por el humano y por MCP deja de valer como corroboración).
+    """
     existing = find(conn, origin, uri)
     if existing is not None:
+        if via_mcp and not existing.via_mcp:
+            conn.execute("UPDATE sources SET via_mcp = 1 WHERE id = ?", (existing.id,))
+            return existing.model_copy(update={"via_mcp": True})
         return existing
     source = Source(
         id=new_id("src"),
@@ -45,6 +54,7 @@ def get_or_create(
         label=label,
         trust=trust,
         created_at=utc_now_iso(),
+        via_mcp=via_mcp,
     )
     insert_model(conn, "sources", _COLUMNS, source)
     return source

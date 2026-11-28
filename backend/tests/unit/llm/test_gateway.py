@@ -289,3 +289,25 @@ def test_gemini_does_not_expose_auth_error_body(monkeypatch: pytest.MonkeyPatch)
         )
     assert error.value.details["status_code"] == 403
     assert "private-error" not in str(error.value)
+
+
+def test_anthropic_key_never_appears_in_repr_or_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """M3: la clave de Anthropic es `SecretStr`; `repr`/`str`/dump no la exponen."""
+    secret = "sk-ant-super-secreta-0123456789"
+    settings = Settings(ANTHROPIC_API_KEY=secret, _env_file=None)
+
+    assert secret not in repr(settings)
+    assert secret not in str(settings)
+    assert secret not in str(settings.model_dump())
+    assert settings.anthropic_api_key is not None
+    assert settings.anthropic_api_key.get_secret_value() == secret
+
+    gateway = LLMGateway(settings, mode=LLMMode.LIVE)
+
+    def _no_network(**_: Any) -> Any:
+        raise AssertionError("no debe llamarse a la red")
+
+    monkeypatch.setattr(anthropic, "Anthropic", _no_network)
+    with pytest.raises(AssertionError, match="no debe llamarse a la red") as info:
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+    assert secret not in str(info.value)

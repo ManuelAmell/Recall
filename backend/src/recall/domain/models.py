@@ -101,6 +101,8 @@ class Source(BaseModel):
     label: str
     trust: float = Field(ge=0.0, le=1.0)
     created_at: str
+    via_mcp: bool = False
+    """La fuente entró (o se reutilizó) por MCP: no cuenta como corroboración en el sueño."""
 
 
 class Episode(BaseModel):

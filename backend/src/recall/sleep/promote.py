@@ -64,7 +64,11 @@ def plan_promotions(conn: sqlite3.Connection, touched: Collection[str]) -> list[
 def _distinct_source_trusts(
     conn: sqlite3.Connection, members: list[Fact], exclude: str
 ) -> list[float]:
-    """Un trust por fuente distinta que respalda la afirmación (sin la fuente de `F`)."""
+    """Un trust por fuente distinta que respalda la afirmación (sin la fuente de `F`).
+
+    Las fuentes marcadas `via_mcp` no cuentan (invariante 4): si no, el agente podría
+    promocionar una disputa inventando varios "documentos" con `source_uri` distintos.
+    """
     source_ids = {fact.source_id for fact in members}
     for fact in members:
         source_ids.update(link.source_id for link in fact_source_store.list_for_fact(conn, fact.id))
@@ -72,6 +76,6 @@ def _distinct_source_trusts(
     trusts: list[float] = []
     for source_id in sorted(source_ids):
         source = source_store.get(conn, source_id)
-        if source is not None:
+        if source is not None and not source.via_mcp:
             trusts.append(source.trust)
     return trusts

@@ -134,6 +134,8 @@ Y en Claude Desktop (`claude_desktop_config.json`):
 
 ### 6. Guion de la demo
 
+Vídeo de respaldo por si falla la demo en vivo: [docs/video/demo-respaldo.mp4](docs/video/demo-respaldo.mp4) (69 s, pasos 1–3 grabados en `replay` con `RECALL_LLM_PROVIDER=gemini`, sin red).
+
 Estos tres `curl` son los pasos 1–3 de `demo/scripts/steps.json` (guion completo en [docs/07-guion-demo.md](docs/07-guion-demo.md)). Cópialos tal cual: el modo `replay` identifica cada respuesta por el hash del prompt, así que cambiar una palabra del contenido hace que no encuentre la respuesta grabada. Antes de empezar, deja la semilla: `curl -X POST localhost:8000/api/demo/reset` (requiere `RECALL_DEMO=1`).
 
 ```bash

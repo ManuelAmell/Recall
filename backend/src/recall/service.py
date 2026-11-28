@@ -21,7 +21,12 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from recall.domain.errors import NotFoundError, ValidationError
-from recall.domain.ids import new_id, reset_deterministic_ids, utc_now_iso
+from recall.domain.ids import (
+    deterministic_ids_enabled,
+    new_id,
+    reset_deterministic_ids,
+    utc_now_iso,
+)
 from recall.domain.models import (
     Commit,
     CommitKind,
@@ -169,34 +174,46 @@ class RecallService:
             existing = episode_store.get_by_hash(self.conn, content_hash)
             if existing is not None:
                 return self._duplicate_result(existing)
-            with transaction(self.conn):
-                source = source_store.get_or_create(
-                    self.conn,
-                    origin_enum,
-                    source_uri,
-                    source_label or _DEFAULT_LABELS[origin_enum],
-                    trust,
-                )
-                episode = episode_store.insert(
-                    self.conn,
-                    Episode(
-                        id=new_id("epi"),
-                        source_id=source.id,
-                        content=content,
-                        content_hash=content_hash,
-                        occurred_at=occurred_at,
-                        received_at=utc_now_iso(),
-                    ),
-                )
-                outcome = self._run_pipeline(episode, source)
-                new_commit = create_commit(
-                    self.conn,
-                    kind=CommitKind.INGEST,
-                    message=f"ingest: {source.label}",
-                    author=AUTHOR_MCP if via_mcp else AUTHOR_PANEL,
-                    changes=outcome.changes,
-                    episode_id=episode.id,
-                )
+            try:
+                with transaction(self.conn):
+                    source = source_store.get_or_create(
+                        self.conn,
+                        origin_enum,
+                        source_uri,
+                        source_label or _DEFAULT_LABELS[origin_enum],
+                        trust,
+                        via_mcp=via_mcp,
+                    )
+                    effective = _source_trust_for_decision(
+                        source, trust, via_mcp, self._mcp_max_trust
+                    )
+                    if effective != source.trust:
+                        source = source.model_copy(update={"trust": effective})
+                    episode = episode_store.insert(
+                        self.conn,
+                        Episode(
+                            id=new_id("epi"),
+                            source_id=source.id,
+                            content=content,
+                            content_hash=content_hash,
+                            occurred_at=occurred_at,
+                            received_at=utc_now_iso(),
+                        ),
+                    )
+                    outcome = self._run_pipeline(episode, source)
+                    new_commit = create_commit(
+                        self.conn,
+                        kind=CommitKind.INGEST,
+                        message=f"ingest: {source.label}",
+                        author=AUTHOR_MCP if via_mcp else AUTHOR_PANEL,
+                        changes=outcome.changes,
+                        episode_id=episode.id,
+                    )
+            except sqlite3.IntegrityError as exc:
+                collision = _deterministic_collision(exc)
+                if collision is None:
+                    raise
+                raise collision from exc
         return RememberResult(
             commit_id=new_commit.id,
             episode_id=episode.id,
@@ -510,6 +527,42 @@ class RecallService:
             facts=self._facts_of_commit(new_commit.id),
             failure_reason=outcome.failure_reason,
         )
+
+
+DETERMINISTIC_COLLISION_HINT = (
+    "colisión de ids deterministas: la BD ya tiene ids de una corrida anterior en "
+    "record/replay. Reinicia la demo con /api/demo/reset (o usa otra BD)."
+)
+_ID_PK_COLUMNS: tuple[str, ...] = ("sources.id", "episodes.id", "facts.id", "commits.id")
+
+
+def _deterministic_collision(exc: sqlite3.IntegrityError) -> ValidationError | None:
+    """Traduce una PK duplicada de los ids a un error claro (solo en modo determinista).
+
+    En `record`/`replay` los ids son un contador que arranca en 1 en cada proceso: al
+    reiniciar la API sobre una BD que ya los tiene, la primera inserción choca. Sin esta
+    traducción sería un 500 sin pistas.
+    """
+    if not deterministic_ids_enabled():
+        return None
+    message = str(exc)
+    if not any(column in message for column in _ID_PK_COLUMNS):
+        return None
+    return ValidationError(DETERMINISTIC_COLLISION_HINT, {"db_error": message})
+
+
+def _source_trust_for_decision(
+    source: Source, trust: float, via_mcp: bool, mcp_max_trust: float
+) -> float:
+    """Trust con el que se decide en ESTA ingesta.
+
+    `get_or_create` devuelve una fuente existente con su trust original; si el episodio
+    llega por MCP, la confianza usada nunca puede superar el tope (`min(source.trust,
+    cap)`), aunque la fila se creara antes por REST (invariante 4).
+    """
+    if not via_mcp:
+        return trust
+    return min(source.trust, effective_trust(source.origin, via_mcp, mcp_max_trust))
 
 
 def _parse_origin(origin: Origin | str) -> Origin:

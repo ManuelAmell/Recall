@@ -61,7 +61,15 @@ def classify_deterministic(
     new: ExtractedFact, predicate: Predicate, candidates: Sequence[Candidate]
 ) -> _Partial:
     """Regla determinista: mismo objeto canónico → duplicado o (negación opuesta)
-    conflicto; `one` con objeto distinto → conflicto; `auto` o `many` → ambiguo."""
+    conflicto; `one` con objeto distinto → conflicto; `many` → ambiguo.
+
+    La cardinalidad `one` se comprueba ANTES que `is_auto`: un predicado creado por el
+    extractor (p. ej. `client_of`) también admite un único valor vigente, así que un
+    objeto distinto es conflicto sin depender del clasificador (M1). Cuando el predicado
+    además es `auto`, el candidato se manda al LLM solo para que pueda confirmar un
+    `duplicate` (dos formas de escribir el mismo objeto); su conflicto no se pierde ni
+    aunque el LLM diga "compatible" o no responda.
+    """
     new_object = canonicalize(new.object)
     conflicts: list[Candidate] = []
     ambiguous: list[Candidate] = []
@@ -73,12 +81,13 @@ def classify_deterministic(
             conflicts.append(cand)
         elif new.negated or cand.negated:
             continue  # negar X no choca con afirmar Y
-        elif is_auto(predicate):
-            ambiguous.append(cand)
         elif predicate.cardinality is Cardinality.ONE:
             conflicts.append(cand)
+            if is_auto(predicate):
+                ambiguous.append(cand)
         else:
             ambiguous.append(cand)
+
     prior = [c for c in candidates if not c.pending and not c.negated]
     if new.is_correction and prior:
         # Una corrección ("en realidad", "me equivoqué") contradice el valor vigente del
@@ -115,7 +124,12 @@ def classify(
     llm: LLMGateway | None,
     source_origin: str,
 ) -> Classification:
-    """Clasifica el hecho nuevo frente a los candidatos (determinista + LLM si hace falta)."""
+    """Clasifica el hecho nuevo frente a los candidatos (determinista + LLM si hace falta).
+
+    Los conflictos deterministas (`one` con objeto distinto, negación opuesta) se conservan
+    siempre: el LLM solo puede añadir conflictos, confirmar un duplicado o marcar como
+    compatible lo ambiguo de `many`. Si no responde, se falla cerrado para `one`.
+    """
     partial = classify_deterministic(new, predicate, candidates)
     if partial.duplicate_of is not None:
         return Classification(duplicate_of=partial.duplicate_of)
@@ -162,7 +176,8 @@ def _ask_llm(
         return llm.complete_json(CONTRADICTION_PROMPT, variables, ContradictionResult).data
     except (LLMUnavailableError, LLMOutputError) as exc:
         logger.warning(
-            "detect_contradiction falló (%s); se trata como sin conflicto: %s",
+            "detect_contradiction falló (%s); los ambiguos de `one` cuentan como conflicto "
+            "y los de `many` como compatibles: %s",
             type(exc).__name__,
             exc,
         )

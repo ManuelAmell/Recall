@@ -20,6 +20,7 @@ from recall.api.routes_sleep import router as sleep_router
 from recall.api.security import RateLimiter
 from recall.api.settings import ApiSettings, get_api_settings
 from recall.demo_data import seed_demo
+from recall.domain.ids import DETERMINISTIC_MODES, configure_deterministic_ids
 from recall.llm.gateway import LLMGateway
 from recall.pipeline import ingest
 from recall.service import RecallService
@@ -32,8 +33,12 @@ logger = logging.getLogger("recall.api")
 def build_service(conn: sqlite3.Connection, settings: ApiSettings) -> RecallService:
     """Crea el servicio con su gateway LLM (el modo sale de `RECALL_LLM_MODE`) y el
     pipeline de ingesta real."""
+    gateway = LLMGateway()
+    # El modo determina si los ids son reproducibles. `domain/` no lee la config:
+    # la decisión se toma aquí, que es común a la API, el MCP y el seed.
+    configure_deterministic_ids(gateway.mode.value in DETERMINISTIC_MODES)
     return RecallService(
-        conn, LLMGateway(), ingest_pipeline=ingest, mcp_max_trust=settings.mcp_max_trust
+        conn, gateway, ingest_pipeline=ingest, mcp_max_trust=settings.mcp_max_trust
     )
 
 
