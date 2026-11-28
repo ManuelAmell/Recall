@@ -99,6 +99,37 @@ def test_decay_score_half_life() -> None:
     assert abs(decay_score(60, 30) - 0.25) < 1e-9
 
 
+def test_decay_without_archiving_creates_no_commit_nor_ops(
+    db: sqlite3.Connection, make_fact: FactFactory
+) -> None:
+    # 60 días → score 0.25; 0.25 × 0.9 = 0.225 > 0.15: decae pero NO se archiva.
+    fact = make_fact("likes", "jazz", confidence=0.9, recorded_at="2026-09-29T00:00:00Z")
+    head = commit_store.head(db)
+
+    report = run_sleep(db, None, now=NOW)
+
+    assert report.archived == 0
+    assert report.commit_id is None
+    assert commit_store.head(db) == head
+    assert _get(db, fact.id).status is FactStatus.ACTIVE
+    assert _get(db, fact.id).decay_score == 1.0  # el score no archivado no se persiste
+
+
+def test_sleep_commit_only_has_ops_for_real_archives(
+    db: sqlite3.Connection, make_fact: FactFactory
+) -> None:
+    doomed = make_fact("likes", "jazz", confidence=0.3, recorded_at="2026-06-01T00:00:00Z")
+    decaying = make_fact("likes", "Rust", confidence=0.9, recorded_at="2026-09-29T00:00:00Z")
+
+    report = run_sleep(db, None, now=NOW)
+
+    assert report.commit_id is not None
+    ops = commit_store.ops_for_commit(db, report.commit_id)
+    assert [(op.fact_id, op.op) for op in ops] == [(doomed.id, OpKind.ARCHIVE)]
+    assert _get(db, decaying.id).status is FactStatus.ACTIVE
+    assert _get(db, doomed.id).decay_score < 0.05
+
+
 def test_forgetting_archives_old_many_but_not_current_one(
     db: sqlite3.Connection, make_fact: FactFactory
 ) -> None:
@@ -121,13 +152,11 @@ def test_forgetting_archives_old_many_but_not_current_one(
     assert archived.decay_score < 0.05
     kept = _get(db, old_one.id)
     assert kept.status is FactStatus.ACTIVE
-    assert kept.decay_score < 0.05  # baja el score, pero el vigente de un `one` no se olvida
+    assert kept.decay_score == 1.0  # el vigente de un `one` no se archiva ni se decae en BD
     assert _get(db, fresh.id).decay_score == 1.0
     assert _get(db, accessed.id).status is FactStatus.ACTIVE
     ops = {op.fact_id: op.op for op in commit_store.ops_for_commit(db, report.commit_id or "")}
-    assert ops[old_many.id] is OpKind.ARCHIVE
-    assert fresh.id not in ops  # cambio < 0.01: sin op ruidosa
-    assert accessed.id not in ops
+    assert ops == {old_many.id: OpKind.ARCHIVE}  # solo el archivado real: diff limpio
 
 
 # --- 3. promoción ---

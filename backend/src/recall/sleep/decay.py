@@ -6,9 +6,6 @@ from datetime import UTC, datetime
 FORGET_THRESHOLD = 0.15
 """Se archiva si `decay_score × confidence` queda por debajo."""
 
-DECAY_EPSILON = 0.01
-"""Cambios de `decay_score` menores que esto no generan op (evita commits ruidosos)."""
-
 
 def decay_score(days: float, half_life_days: float) -> float:
     """`exp(−ln2 / vida_media · días)`; días negativos cuentan como 0."""
