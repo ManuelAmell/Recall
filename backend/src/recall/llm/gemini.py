@@ -50,6 +50,10 @@ def generate_json(
             f"La API de Gemini devolvió HTTP {status}",
             {"status_code": status, "model": model},
         ) from None
+    except httpx.TimeoutException:
+        raise LLMUnavailableError(
+            "La API de Gemini agotó el tiempo de espera", {"model": model}
+        ) from None
     except httpx.RequestError:
         raise LLMUnavailableError(
             "No hay conexión con la API de Gemini", {"model": model}

@@ -46,12 +46,12 @@ Detalle completo en [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Instalación
 
-Requisitos: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 20+, una API key de Anthropic (o Ollama para el modo sin internet).
+Requisitos: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 20+, una clave del proveedor LLM para el modo en vivo.
 
 ```bash
 git clone https://github.com/ManuelAmell/Recall.git
 cd Recall
-cp .env.example .env            # rellena ANTHROPIC_API_KEY
+cp .env.example .env            # selecciona el proveedor y configura su clave
 
 # Backend (API REST + worker del ciclo de sueño)
 cd backend
@@ -88,11 +88,16 @@ Claude Desktop (`claude_desktop_config.json`):
 }
 ```
 
+### Proveedor LLM
+
+Para Gemini, configura `RECALL_LLM_PROVIDER=gemini` y `GEMINI_API_KEY`
+en el `.env` de la raíz. Para Anthropic, usa `RECALL_LLM_PROVIDER=anthropic`
+con `ANTHROPIC_API_KEY`. Consulta los modelos y modos en [backend/README.md](backend/README.md#proveedor-llm).
+
 ### Modo sin internet
 
 ```bash
 RECALL_LLM_MODE=replay uv run recall-api   # respuestas LLM grabadas en demo/fixtures/llm-cache
-RECALL_LLM_MODE=ollama uv run recall-api   # modelo local vía Ollama
 ```
 
 ## Uso
