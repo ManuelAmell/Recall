@@ -1,0 +1,9 @@
+{
+  "name": "recall-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "npx --yes hyperframes@0.9.40 check",
+    "render": "npx --yes hyperframes@0.9.40 render -o ../recall-hyperframes.mp4"
+  }
+}
