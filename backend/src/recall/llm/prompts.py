@@ -8,6 +8,7 @@ Las anotaciones de documentación al final de una línea de la plantilla
 (`{facts_as_lines}      # [fct_A2] ...`) se eliminan antes de formatear.
 """
 
+import html
 import re
 import string
 from dataclasses import dataclass
@@ -34,14 +35,24 @@ class PromptTemplate:
     variables: frozenset[str]
 
     def render_user(self, **variables: Any) -> str:
-        """Rellena la plantilla de usuario. Falla si falta alguna variable."""
+        """Rellena la plantilla de usuario. Falla si falta alguna variable.
+
+        Todos los valores se escapan como texto XML (`<`, `>`, `&`) para que un dato
+        no pueda cerrar la etiqueta que lo envuelve ni abrir otra (invariante 5).
+        """
         missing = self.variables - variables.keys()
         if missing:
             raise ValidationError(
                 f"Faltan variables para el prompt '{self.name}': {sorted(missing)}",
                 {"prompt": self.name, "missing": sorted(missing)},
             )
-        return self.user_template.format(**variables)
+        escaped = {key: escape_xml(value) for key, value in variables.items()}
+        return self.user_template.format(**escaped)
+
+
+def escape_xml(value: Any) -> str:
+    """Escapa un valor como texto XML (sin tocar comillas, para no romper JSON)."""
+    return html.escape(str(value), quote=False)
 
 
 def _sections(text: str) -> dict[str, str]:

@@ -152,3 +152,14 @@ def test_query_log(db: sqlite3.Connection) -> None:
     recent = query_log.list_recent(db)
     assert recent[0]["fact_ids"] == ["fct_1"]
     assert query_log.stats(db)["queries"] == 1
+
+
+def test_search_fts_filters_by_subject(db: sqlite3.Connection) -> None:
+    mine, user, _ = make_fact(db)
+    other, ana, _ = make_fact(db, "Ana vive en Medellín", subject_name="Ana")
+    both = {f.id for f in facts.search_fts(db, "medellin")}
+    assert both == {mine.id, other.id}
+    assert [f.id for f in facts.search_fts(db, "medellin", subject_id=ana.id)] == [other.id]
+    ranked = facts.search_fts_ranked(db, "medellin", ["active"], 10, subject_id=user.id)
+    assert [f.id for f, _ in ranked] == [mine.id]
+    assert facts.search_fts(db, "medellin", subject_id="ent_missing") == []

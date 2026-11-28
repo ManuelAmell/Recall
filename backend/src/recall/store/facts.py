@@ -146,8 +146,12 @@ def search_fts_ranked(
     query: str,
     statuses: Iterable[FactStatus | str] | None = None,
     limit: int = 20,
+    subject_id: str | None = None,
 ) -> list[tuple[Fact, float]]:
-    """Búsqueda BM25 sobre `statement`. Devuelve (hecho, score); menor score = mejor."""
+    """Búsqueda BM25 sobre `statement`. Devuelve (hecho, score); menor score = mejor.
+
+    `subject_id` restringe la búsqueda a los hechos de esa entidad sujeto.
+    """
     match = fts_query(query)
     if match is None:
         return []
@@ -160,6 +164,9 @@ def search_fts_ranked(
     if status_list is not None:
         sql += f" AND f.status IN ({placeholders(len(status_list))})"
         params.extend(status_list)
+    if subject_id is not None:
+        sql += " AND f.subject_id = ?"
+        params.append(subject_id)
     sql += " ORDER BY fts_score LIMIT ?"
     params.append(limit)
     rows = conn.execute(sql, params).fetchall()
@@ -171,9 +178,10 @@ def search_fts(
     query: str,
     statuses: Iterable[FactStatus | str] | None = None,
     limit: int = 20,
+    subject_id: str | None = None,
 ) -> list[Fact]:
     """Búsqueda de texto completo (sin tildes, por relevancia) sobre `statement`."""
-    return [fact for fact, _ in search_fts_ranked(conn, query, statuses, limit)]
+    return [fact for fact, _ in search_fts_ranked(conn, query, statuses, limit, subject_id)]
 
 
 def touch(conn: sqlite3.Connection, fact_ids: Sequence[str], at: str | None = None) -> int:

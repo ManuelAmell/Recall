@@ -54,11 +54,12 @@ def make_fact(
     statement: str = "El usuario vive en Medellín",
     object_value: str = "Medellín",
     predicate: str = "lives_in",
+    subject_name: str = "usuario",
 ) -> tuple[Fact, Entity, Commit]:
     source = make_source(conn)
     episode = make_episode(conn, source, statement + new_id("x"))
     commit = make_commit(conn, episode_id=episode.id)
-    subject = entities.get_or_create(conn, "usuario", "person")
+    subject = entities.get_or_create(conn, subject_name, "person")
     fact = Fact(
         id=new_id("fct"),
         subject_id=subject.id,
