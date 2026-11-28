@@ -42,6 +42,9 @@ from recall.panel.events import Events, events_since
 from recall.panel.graph import Graph, build_graph
 from recall.panel.metrics import BENCHMARK_RESULTS_DIR, Metrics
 from recall.panel.metrics import metrics as panel_metrics
+from recall.retrieval.answer import RecallAnswer
+from recall.retrieval.answer import answer as retrieval_answer
+from recall.retrieval.search import search_facts as retrieval_search_facts
 from recall.store import commits as commit_store
 from recall.store import entities as entity_store
 from recall.store import episodes as episode_store
@@ -397,6 +400,38 @@ class RecallService:
         exit_code = seed_main(["demo", "--db", db_file])
         if exit_code != 0:
             raise RuntimeError(f"recall-seed demo terminó con código {exit_code}")
+
+    # --- recuperación (N4: delegan en `retrieval/`) ---
+
+    def recall(
+        self,
+        question: str,
+        valid_at: str | None = None,
+        as_of_commit: str | None = None,
+        max_facts: int = 20,
+    ) -> RecallAnswer:
+        """Responde con citas validadas usando solo la memoria (= `recall`)."""
+        if as_of_commit is not None:
+            self._require_commit(as_of_commit)
+        return retrieval_answer(
+            self.conn,
+            self.llm,
+            question,
+            valid_at=valid_at,
+            as_of_commit=as_of_commit,
+            max_facts=max_facts,
+            write_lock=self._write_lock,
+        )
+
+    def search_facts(
+        self,
+        query: str,
+        entity: str | None = None,
+        status: Sequence[str] | None = None,
+        limit: int = 20,
+    ) -> list[Fact]:
+        """Búsqueda sin LLM (= `search_facts`). Por defecto solo hechos activos."""
+        return retrieval_search_facts(self.conn, query, entity, status, limit)
 
 
 def _parse_origin(origin: Origin | str) -> Origin:
