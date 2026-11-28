@@ -1,0 +1,34 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Datos locales
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+!demo/fixtures/*.db
+
+# Node
+node_modules/
+frontend/dist/
+
+# Benchmark: los resultados agregados sí se versionan; las corridas crudas no
+benchmark/results/raw/
+
+# Editor / SO
+.DS_Store
+.idea/
+.vscode/
