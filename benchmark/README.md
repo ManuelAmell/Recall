@@ -24,3 +24,35 @@ results/              resultados agregados (JSON + tabla .md). Las corridas crud
 | `expected_memory[]` | objeto | Estado esperado en Recall tras la ingesta (solo se evalúa en Recall) |
 
 **Regla**: nada de cifras a mano. Toda tabla de resultados la genera `report.py`.
+
+## Ejecutar
+
+Desde la raíz del repositorio, con `uv` y Python 3.12:
+
+```bash
+uv sync --project backend
+uv run --project backend python -m benchmark.runner
+```
+
+Configura `ANTHROPIC_API_KEY` en el `.env` local para usar el modo `live` del
+backend. En modo `record` se guardan las respuestas para `replay`. Para
+grabar el benchmark aparte de la demo, configura `RECALL_REPLAY_DIR` con
+una ruta absoluta a un directorio local descartable.
+
+Usa `--system rag --system fullctx` para correr solo las referencias y
+`--case C01 --case C02` para acotar el dataset. `--output` cambia el
+directorio de resultados. El runner devuelve código 1 si alguna medición
+quedó parcial o pendiente.
+
+- Recall corre sobre la aplicación FastAPI, con SQLite en memoria por caso.
+  Necesita el pipeline de ingesta y `POST /api/recall`. C09 queda parcial
+  si falta `POST /api/sleep/run`.
+- BM25 usa Okapi con un máximo de cinco episodios. Contexto completo usa todos.
+  Ambos llaman al prompt `answer_with_citations` y conservan origen y fecha de
+  cada episodio. Los diez casos actuales tienen como máximo cuatro episodios,
+  así que ambos incluyen el mismo contexto en esta versión del dataset.
+- El reporte escribe un resumen JSON y una tabla Markdown. Las respuestas
+  individuales quedan en `results/raw/`. La evaluación del MVP usa
+  `must_contain` y `must_not_contain`, con abstención explícita en C08.
+  Los casos sin respuesta quedan registrados como pendientes y la latencia
+  de reproducción se omite.
