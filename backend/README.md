@@ -30,10 +30,13 @@ Comandos: ver [AGENTS.md](../AGENTS.md#comandos).
 
 En el `.env` de la raíz, configura `RECALL_LLM_PROVIDER=gemini` y
 `GEMINI_API_KEY` para usar Google Gemini. El modelo por defecto es
-`gemini-3.8-flash`. Para Anthropic, usa `RECALL_LLM_PROVIDER=anthropic` con
+`gemini-3.5-flash-lite` (en el plan gratuito `gemini-3.8-flash` solo admite 20
+peticiones al día). Para Anthropic, usa `RECALL_LLM_PROVIDER=anthropic` con
 `ANTHROPIC_API_KEY`.
 
-`RECALL_MODEL_MAIN` y `RECALL_MODEL_FAST` permiten elegir otros modelos del
-proveedor. Los modos `live`, `record` y `replay` se seleccionan con
+Los modelos se configuran por proveedor: `RECALL_MODEL_MAIN`/`RECALL_MODEL_FAST`
+para Anthropic y `RECALL_GEMINI_MODEL_MAIN`/`RECALL_GEMINI_MODEL_FAST` para Gemini
+(una `.env` con nombres `claude-*` no afecta a Gemini). `RECALL_GEMINI_THINKING_LEVEL`
+(por defecto `low`; vacío = el del modelo) controla el razonamiento de Gemini 3. Los modos `live`, `record` y `replay` se seleccionan con
 `RECALL_LLM_MODE`. Para reproducir la caché, usa los mismos modelos con los
 que se grabó.

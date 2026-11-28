@@ -2,12 +2,14 @@
 
 Los prompts completos (system, plantilla de usuario, esquema JSON y ejemplo) viven en **`backend/src/recall/prompts/`**, que es la fuente de verdad que carga el código. Este documento explica cómo encajan.
 
-| # | Prompt | Archivo | Modelo | Cuándo | Salida (modelo Pydantic) |
+| # | Prompt | Archivo | Modelo (anthropic / gemini) | Cuándo | Salida (modelo Pydantic) |
 |---|---|---|---|---|---|
-| a | Extracción de hechos | [extract_facts.md](../backend/src/recall/prompts/extract_facts.md) | `claude-sonnet-5-5` | Cada episodio | `ExtractionResult` |
-| b | Detección de contradicciones | [detect_contradiction.md](../backend/src/recall/prompts/detect_contradiction.md) | `claude-sonnet-5-5` | Solo casos ambiguos | `ContradictionResult` |
-| c | Respuesta con citas | [answer_with_citations.md](../backend/src/recall/prompts/answer_with_citations.md) | `claude-sonnet-5-5` | Cada `recall` (y baselines) | `AnswerResult` |
-| d | Ciclo de sueño | [sleep_cycle.md](../backend/src/recall/prompts/sleep_cycle.md) | `claude-haiku-5-5` | Cada pasada de sueño | `SleepResult` |
+| a | Extracción de hechos | [extract_facts.md](../backend/src/recall/prompts/extract_facts.md) | `claude-sonnet-5-5` / `gemini-3.5-flash-lite` | Cada episodio | `ExtractionResult` |
+| b | Detección de contradicciones | [detect_contradiction.md](../backend/src/recall/prompts/detect_contradiction.md) | `claude-sonnet-5-5` / `gemini-3.5-flash-lite` | Solo casos ambiguos | `ContradictionResult` |
+| c | Respuesta con citas | [answer_with_citations.md](../backend/src/recall/prompts/answer_with_citations.md) | `claude-sonnet-5-5` / `gemini-3.5-flash-lite` | Cada `recall` (y baselines) | `AnswerResult` |
+| d | Ciclo de sueño | [sleep_cycle.md](../backend/src/recall/prompts/sleep_cycle.md) | `claude-haiku-5-5` / `gemini-3.5-flash-lite` | Cada pasada de sueño | `SleepResult` |
+
+**Proveedor configurable.** `RECALL_LLM_PROVIDER` (`anthropic` por defecto, o `gemini`) es independiente de `RECALL_LLM_MODE` (`live`/`record`/`replay`). Los modelos van por proveedor: `RECALL_MODEL_MAIN`/`RECALL_MODEL_FAST` (Anthropic) y `RECALL_GEMINI_MODEL_MAIN`/`RECALL_GEMINI_MODEL_FAST` (Gemini); los valores por defecto solo están en `llm/config.py`. Gemini usa `flash-lite` por defecto porque en el plan gratuito `gemini-3.8-flash` admite 20 peticiones al día y los Pro tienen cuota 0; con plan de pago conviene subir el principal a `gemini-3.8-flash`. Gemini se llama por REST con `responseJsonSchema`, `thinkingLevel` (`RECALL_GEMINI_THINKING_LEVEL`, por defecto `low`) y reintento ante 500/503. La clave de caché incluye el modelo: lo grabado con un proveedor no sirve para el otro.
 
 ## Principios comunes
 
