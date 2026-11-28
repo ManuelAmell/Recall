@@ -33,13 +33,19 @@ def _parse_iso(value: str, field: str) -> date | datetime:
 
 
 def _occurred_at(value: str | None) -> str | None:
-    """Fecha (`2026-06-02`) tal cual; fecha-hora a UTC con zona (igual que REST)."""
+    """Normaliza a fecha-hora UTC con zona, igual que `POST /api/episodes`.
+
+    Una fecha sin hora es medianoche UTC. Debe coincidir exactamente con REST porque el
+    valor entra en el prompt de `extract_facts` y, por tanto, en la clave de la caché de
+    replay: si difiere, `remember` por MCP falla con `extraction_failed` donde REST acierta.
+    """
     if value is None:
         return None
     parsed = _parse_iso(value, "occurred_at")
-    if not isinstance(parsed, datetime):
-        return parsed.isoformat()
-    aware = parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
+    if isinstance(parsed, datetime):
+        aware = parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
+    else:
+        aware = datetime(parsed.year, parsed.month, parsed.day, tzinfo=UTC)
     return aware.isoformat()
 
 
