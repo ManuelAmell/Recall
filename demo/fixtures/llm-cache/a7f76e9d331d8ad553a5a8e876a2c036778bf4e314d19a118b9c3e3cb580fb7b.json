@@ -1,0 +1,31 @@
+{
+  "key": "a7f76e9d331d8ad553a5a8e876a2c036778bf4e314d19a118b9c3e3cb580fb7b",
+  "prompt": "extract_facts",
+  "model": "gemini-3.5-flash-lite",
+  "recorded_at": "2026-11-28T17:37:41.532210+00:00",
+  "input_tokens": 975,
+  "output_tokens": 148,
+  "response": {
+    "facts": [
+      {
+        "subject": "usuario",
+        "subject_type": "person",
+        "predicate": "lives_in",
+        "cardinality": "one",
+        "object": "Bogotá",
+        "object_is_entity": true,
+        "object_type": "place",
+        "negated": false,
+        "statement": "El usuario vive en Bogotá.",
+        "evidence_quote": "Ya me mudé a Bogotá",
+        "valid_from": "2026-06-02",
+        "valid_to": null,
+        "confidence": 1.0,
+        "is_correction": false
+      }
+    ],
+    "injection_suspected": false,
+    "injection_evidence": null,
+    "sensitive_omitted": []
+  }
+}
