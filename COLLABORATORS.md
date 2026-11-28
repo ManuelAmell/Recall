@@ -77,6 +77,24 @@ Trabaja con **mocks desde el minuto 1** (el contrato ya está en docs/03). No es
 
 ---
 
+### Carly: segunda tanda (añadida a las 12:00, C1–C9 hechas)
+
+El backend completo ya está en `develop`: pipeline, recall, endpoints del panel, `/sleep/run`, MCP y seed. Hay proveedor Gemini (`RECALL_LLM_PROVIDER=gemini` + `GEMINI_API_KEY` en `.env`). Por orden de prioridad:
+
+| # | Tarea | Hasta | Hecho cuando |
+|---|---|---|---|
+| C10 | **Corrida 1 del benchmark con LLM real** (Gemini, `RECALL_LLM_MODE=live`): los 3 sistemas × 10 casos → `benchmark/results/` con `report.py`. Revisa a mano los casos donde el juez y `must_contain` discrepan | 12:45 | Tabla Markdown + JSON en `benchmark/results/` (Howard la usa en la diapositiva 3; ninguna cifra a mano) |
+| C11 | **Grabar la caché de la demo** (N8, liberando a nosedimetu): `RECALL_LLM_MODE=record`, `/demo/reset` y los pasos 1–3 del `DemoPanel` de punta a punta; después prueba en `replay` **sin wifi** | 13:15 | `demo/fixtures/llm-cache/*.json` versionado y la demo corre en `replay` sin red. **Nunca** grabes cabeceras ni la key en los JSON |
+| C12 | Botón **Dormir** del panel contra `POST /api/sleep/run` (ya existe) y fila del commit `sleep` en el diff | 13:20 | El botón muestra `merged/archived/promoted` y el diff refleja el commit |
+| C13 | Mostrar `failure_reason: "extraction_failed"` de `POST /api/episodes` en el modo jurado (aviso, no error rojo) y estados de carga/errores de `/recall` (503 `llm_unavailable`) | 13:30 | Probado apagando la key |
+| C14 | Tipos pendientes en `frontend/src/api/types.ts`: `MetricsResponse.live` (`queries`, `retrieval_ms_p50`, `total_ms_p50`, `total_ms_p95`, `avg_input_tokens`, `avg_fullctx_tokens`) y `FactDetail` (`sources`, `ops`) | 13:30 | `npm run typecheck` sin `any` |
+| C15 | Ensayo con Howard en **modo jurado** contra la API real en `live`: añadir episodio con origen `web` que contradiga algo y preguntar | 13:40 | Funciona de punta a punta sin recargar |
+| C16 | **Capturas finales con datos reales** (grafo tras el paso 1, disputa tras el paso 2, respuesta con cita) para el README y el deck | 14:00 | Capturas en `docs/img/` reemplazando las de mocks |
+
+Notas: la clave de la caché de replay depende del texto exacto del prompt, así que no cambies `demo/scripts/steps.json` ni los textos del `DemoPanel` después de grabar. Ramas `feature/…` desde `develop` (git flow).
+
+---
+
 ## Howard: pitch, presentación y entrega
 
 Howard es la **voz del proyecto** y el responsable de que se entregue a tiempo. No programa.
@@ -112,5 +130,5 @@ Merge a `main` en cada sincronización. Si alguien se bloquea más de 15 min, lo
 |---|---|---|---|
 | Manuel | M1–M9 (base) + N2, N4, N5, N6 y N7 adelantados con agentes, todo en `develop` (243 tests) | — | — |
 | nosedimetu | — | N1 (calibrar `extract_facts` con API key), N8 (grabar caché) | API key en `.env` |
-| Carly | — | C1 | — |
+| Carly | C1–C9 (panel, modo jurado, baselines, runner, capturas con mocks) | C10 corrida 1 del benchmark con Gemini | — |
 | Howard | — | H1 | — |
