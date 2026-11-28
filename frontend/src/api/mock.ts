@@ -114,6 +114,7 @@ export function createMockApi(): RecallApi {
       return fact
     },
     remember: async (input) => remember(input),
+    reingest: async () => { throw new ApiError('El episodio ya está procesado en la demo.', 422) },
     recall: async (input) => {
       const question = input.question.toLowerCase()
       const facts = snapshot(input.as_of_commit)

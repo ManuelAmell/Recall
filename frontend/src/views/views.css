@@ -263,3 +263,5 @@
 }
 
 .graph-legend { padding: 0 1rem 0.75rem; }
+
+.episode-warning { color: var(--c-disputed); }
