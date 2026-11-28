@@ -16,6 +16,8 @@ from pathlib import Path
 
 from recall.api.settings import get_api_settings
 from recall.demo_data import seed_demo
+from recall.domain.ids import DETERMINISTIC_MODES, configure_deterministic_ids
+from recall.llm.config import get_settings
 from recall.store.db import connect, migrate
 
 logger = logging.getLogger("recall.seed")
@@ -40,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO)
     args = _parser().parse_args(argv)
     db_path = Path(args.db) if args.db else Path(get_api_settings().db_path)
+    # El seed también genera ids: en `record`/`replay` deben ser reproducibles.
+    configure_deterministic_ids(get_settings().llm_mode.value in DETERMINISTIC_MODES)
     if args.force:
         _remove_database(db_path)
     if _has_commits(db_path):
