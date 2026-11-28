@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from recall.api.routes import ServiceDep, to_fact_out
 from recall.api.schemas import FactOut
+from recall.api.security import RateLimitDep
 from recall.retrieval.search import MAX_FACTS_LIMIT
 
 router = APIRouter(prefix="/api")
@@ -88,7 +89,7 @@ class FactsOut(BaseModel):
 
 
 @router.post("/recall", response_model=RecallOut)
-def post_recall(body: RecallIn, service: ServiceDep) -> RecallOut:
+def post_recall(body: RecallIn, service: ServiceDep, _: RateLimitDep) -> RecallOut:
     """Responde una pregunta usando solo la memoria, con citas validadas."""
     result = service.recall(
         body.question,

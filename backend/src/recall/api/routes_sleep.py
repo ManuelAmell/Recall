@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
 from recall.api.routes import ServiceDep
+from recall.api.security import AdminDep
 
 router = APIRouter(prefix="/api")
 
@@ -25,7 +26,7 @@ class SleepOut(BaseModel):
 
 
 @router.post("/sleep/run", response_model=SleepOut)
-def post_sleep_run(service: ServiceDep) -> SleepOut:
+def post_sleep_run(service: ServiceDep, _: AdminDep) -> SleepOut:
     """Una pasada: duplicados, promoción de disputas, olvido y resúmenes."""
     report = service.sleep()
     return SleepOut(

@@ -16,7 +16,9 @@ from recall.api.routes import router
 from recall.api.routes_recall import router as recall_router
 from recall.api.routes_reingest import router as reingest_router
 from recall.api.routes_sleep import router as sleep_router
+from recall.api.security import RateLimiter
 from recall.api.settings import ApiSettings, get_api_settings
+from recall.demo_data import seed_demo
 from recall.llm.gateway import LLMGateway
 from recall.pipeline import ingest
 from recall.service import RecallService
@@ -32,6 +34,22 @@ def build_service(conn: sqlite3.Connection, settings: ApiSettings) -> RecallServ
     return RecallService(
         conn, LLMGateway(), ingest_pipeline=ingest, mcp_max_trust=settings.mcp_max_trust
     )
+
+
+def seed_empty_database(
+    conn: sqlite3.Connection, service: RecallService, settings: ApiSettings
+) -> None:
+    """Con `RECALL_SEED_ON_START=1`, siembra la BD solo si no tiene ningún commit.
+
+    Es lo mismo que `recall-seed demo`, pero sobre la conexión ya abierta: el disco
+    persistente del contenedor arranca vacío y el panel necesita el estado inicial.
+    Una BD con commits no se toca nunca.
+    """
+    if not settings.seed_on_start or service.head() is not None:
+        return
+    logger.info("BD sin commits: sembrando el estado inicial de la demo")
+    commit = seed_demo(conn)
+    logger.info("BD sembrada (commit %s)", commit.id)
 
 
 async def _sleep_tick(service: RecallService) -> None:
@@ -81,6 +99,7 @@ def create_app(
             applied = migrate(own)
             logger.info("BD %s lista (migraciones aplicadas: %s)", cfg.db_path, applied)
             app.state.service = build_service(own, cfg)
+            seed_empty_database(own, app.state.service, cfg)
         app.state.sleep_task = _start_sleep_task(
             app.state.service, get_sleep_settings().sleep_interval_seconds
         )
@@ -95,12 +114,15 @@ def create_app(
     if conn is not None:
         migrate(conn)
         app.state.service = build_service(conn, cfg)
+        seed_empty_database(conn, app.state.service, cfg)
+    app.state.api_settings = cfg
+    app.state.rate_limiter = RateLimiter(cfg.rate_limit_per_min)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Authorization"],
     )
     register_error_handlers(app)
     app.include_router(router)
@@ -112,7 +134,7 @@ def create_app(
 
 
 def run() -> None:
-    """Arranca uvicorn en `RECALL_API_HOST:RECALL_API_PORT` (127.0.0.1:8000 por defecto)."""
+    """Arranca uvicorn en `RECALL_API_HOST` y `PORT` (si existe) o `RECALL_API_PORT`."""
     logging.basicConfig(level=logging.INFO)
     cfg = get_api_settings()
-    uvicorn.run(create_app(settings=cfg), host=cfg.api_host, port=cfg.api_port)
+    uvicorn.run(create_app(settings=cfg), host=cfg.api_host, port=cfg.effective_port)
