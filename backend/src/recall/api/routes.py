@@ -19,6 +19,7 @@ from recall.api.schemas import (
     RevertOut,
     SourceOut,
 )
+from recall.api.security import AdminDep, RateLimitDep
 from recall.domain.models import CommitOp, Source
 from recall.service import FactDetail, FactView, RecallService
 
@@ -43,7 +44,7 @@ def health(service: ServiceDep) -> HealthOut:
 
 
 @router.post("/episodes", response_model=RememberOut, status_code=201)
-def post_episode(body: EpisodeIn, service: ServiceDep) -> RememberOut:
+def post_episode(body: EpisodeIn, service: ServiceDep, _: RateLimitDep) -> RememberOut:
     """Guarda un episodio (= `remember`). REST acepta también `origin: system`."""
     result = service.remember(
         content=body.content,
@@ -69,6 +70,7 @@ def post_episode(body: EpisodeIn, service: ServiceDep) -> RememberOut:
             )
             for f in result.facts
         ],
+        failure_reason=result.failure_reason,
     )
 
 
@@ -111,8 +113,8 @@ def get_diff(
 
 
 @router.post("/commits/{commit_id}/revert", response_model=RevertOut)
-def post_revert(commit_id: str, service: ServiceDep) -> RevertOut:
-    """Revierte un commit (solo humanos: no existe en el MCP)."""
+def post_revert(commit_id: str, service: ServiceDep, _: AdminDep) -> RevertOut:
+    """Revierte un commit (solo humanos: no existe en el MCP; con token, exige admin)."""
     reverted, ops = service.revert(commit_id)
     return RevertOut(
         commit_id=reverted.id,

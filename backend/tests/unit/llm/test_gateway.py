@@ -200,3 +200,92 @@ def test_schema_accepts_null_as_string() -> None:
     result = ExtractionResult.model_validate(data)
     assert result.facts[0].object_type is None
     assert result.injection_evidence is None
+
+
+@pytest.mark.parametrize("mode", [LLMMode.LIVE, LLMMode.RECORD])
+def test_missing_api_key_raises_unavailable_before_sdk(
+    tmp_path: Path, mode: LLMMode, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _sdk_must_not_be_called(**_: Any) -> Any:
+        raise AssertionError("no debe crearse el cliente del SDK sin API key")
+
+    monkeypatch.setattr(anthropic, "Anthropic", _sdk_must_not_be_called)
+    gateway = LLMGateway(_settings(tmp_path), mode=mode)
+    with pytest.raises(LLMUnavailableError, match="ANTHROPIC_API_KEY no configurada"):
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+
+
+def test_non_anthropic_client_errors_become_llm_unavailable_with_cause(tmp_path: Path) -> None:
+    original = TypeError("Could not resolve authentication method")
+
+    class _Broken:
+        def create(self, **_: Any) -> Any:
+            raise original
+
+    gateway = LLMGateway(_settings(tmp_path), client=_FakeClient(_Broken()))  # type: ignore[arg-type]
+    with pytest.raises(LLMUnavailableError) as info:
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+    assert info.value.__cause__ is original
+    assert "TypeError" in str(info.value)
+
+
+def test_gemini_record_and_replay(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    fixture = _fixture()
+    settings = Settings(
+        RECALL_LLM_PROVIDER="gemini",
+        GEMINI_API_KEY="test-gemini-key",
+        RECALL_REPLAY_DIR=tmp_path,
+        _env_file=None,
+    )
+    assert LLMGateway(settings).model_main == "gemini-3.5-flash-lite"
+
+    def post(url: str, **kwargs: Any) -> httpx.Response:
+        assert url.endswith("/gemini-3.5-flash-lite:generateContent")
+        assert kwargs["headers"] == {"x-goog-api-key": "test-gemini-key"}
+        assert kwargs["json"]["generationConfig"]["responseJsonSchema"] == (
+            ExtractionResult.model_json_schema()
+        )
+        request = httpx.Request("POST", url)
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "candidates": [{"content": {"parts": [{"text": json.dumps(fixture["response"])}]}}],
+                "usageMetadata": {
+                    "promptTokenCount": 90,
+                    "candidatesTokenCount": 15,
+                    "thoughtsTokenCount": 5,
+                },
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", post)
+    recorded = LLMGateway(settings, mode=LLMMode.RECORD).complete_json(
+        "extract_facts", fixture["variables"], ExtractionResult
+    )
+    assert recorded.data.facts[0].object == "Bogotá"
+    assert (recorded.input_tokens, recorded.output_tokens, recorded.cached) == (90, 20, False)
+
+    def unexpected_post(*args: Any, **kwargs: Any) -> httpx.Response:
+        pytest.fail("replay no debe hacer peticiones de red")
+
+    monkeypatch.setattr(httpx, "post", unexpected_post)
+    replayed = LLMGateway(settings, mode=LLMMode.REPLAY).complete_json(
+        "extract_facts", fixture["variables"], ExtractionResult
+    )
+    assert replayed.cached and replayed.data == recorded.data
+
+
+def test_gemini_does_not_expose_auth_error_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(RECALL_LLM_PROVIDER="gemini", GEMINI_API_KEY="test-key", _env_file=None)
+
+    def post(url: str, **kwargs: Any) -> httpx.Response:
+        return httpx.Response(403, request=httpx.Request("POST", url), text="private-error")
+
+    monkeypatch.setattr(httpx, "post", post)
+    with pytest.raises(LLMUnavailableError) as error:
+        LLMGateway(settings).complete_json(
+            "extract_facts", _fixture()["variables"], ExtractionResult
+        )
+    assert error.value.details["status_code"] == 403
+    assert "private-error" not in str(error.value)

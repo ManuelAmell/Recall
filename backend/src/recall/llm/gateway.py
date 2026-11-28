@@ -1,6 +1,6 @@
 """Gateway LLM único de Recall: modos `live`, `record`, `replay` y `ollama`.
 
-- `live`: llama a la API de Anthropic.
+- `live`: llama a la API del proveedor configurado.
 - `record`: llama y guarda la respuesta validada en `RECALL_REPLAY_DIR/<clave>.json`.
 - `replay`: solo lee la caché; si falta la clave lanza `ReplayMissError`.
 - `ollama`: no implementado en el MVP.
@@ -19,8 +19,9 @@ import anthropic
 from pydantic import BaseModel, ConfigDict
 from pydantic import ValidationError as PydanticValidationError
 
-from recall.llm.config import LLMMode, Settings, get_settings
+from recall.llm.config import LLMMode, LLMProvider, Settings, get_settings
 from recall.llm.errors import LLMOutputError, LLMUnavailableError, ReplayMissError
+from recall.llm.gemini import generate_json
 from recall.llm.prompts import load_prompt
 
 # Prompts que usan el modelo rápido por defecto (ver cabecera de cada prompt).
@@ -85,11 +86,15 @@ class LLMGateway:
     @property
     def model_main(self) -> str:
         """Modelo principal (extracción, contradicciones, respuesta, juez)."""
+        if self._settings.llm_provider is LLMProvider.GEMINI:
+            return self._settings.gemini_model_main
         return self._settings.model_main
 
     @property
     def model_fast(self) -> str:
         """Modelo rápido (resúmenes del ciclo de sueño)."""
+        if self._settings.llm_provider is LLMProvider.GEMINI:
+            return self._settings.gemini_model_fast
         return self._settings.model_fast
 
     def default_model(self, prompt_name: str) -> str:
@@ -125,6 +130,11 @@ class LLMGateway:
 
     def _get_client(self) -> MessagesClient:
         if self._client is None:
+            if not self._settings.anthropic_api_key:
+                raise LLMUnavailableError(
+                    "ANTHROPIC_API_KEY no configurada (o usa RECALL_LLM_MODE=replay)",
+                    {"mode": self.mode.value},
+                )
             try:
                 self._client = anthropic.Anthropic(api_key=self._settings.anthropic_api_key)
             except anthropic.AnthropicError as exc:
@@ -140,7 +150,21 @@ class LLMGateway:
         input_tokens = output_tokens = 0
         last_error = ""
         for attempt in range(2):
-            text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
+            if self._settings.llm_provider is LLMProvider.GEMINI:
+                key = self._settings.gemini_api_key
+                if key is None:
+                    raise LLMUnavailableError("GEMINI_API_KEY no configurada")
+                text, used_model, tokens_in, tokens_out = generate_json(
+                    api_key=key.get_secret_value(),
+                    model=model,
+                    system=system,
+                    messages=messages,
+                    schema=schema,
+                    max_tokens=self._settings.max_tokens,
+                    thinking_level=self._settings.gemini_thinking_level,
+                )
+            else:
+                text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
             input_tokens += tokens_in
             output_tokens += tokens_out
             try:
@@ -200,6 +224,11 @@ class LLMGateway:
             ) from exc
         except anthropic.AnthropicError as exc:
             raise LLMUnavailableError(f"Error del cliente de Anthropic: {exc}") from exc
+        except Exception as exc:  # el SDK también lanza TypeError/ValueError propios
+            raise LLMUnavailableError(
+                f"Fallo inesperado del cliente LLM ({type(exc).__name__}): {exc}",
+                {"model": model, "error_type": type(exc).__name__},
+            ) from exc
 
         if getattr(response, "stop_reason", None) == "refusal":
             raise LLMOutputError("El modelo rechazó la petición", {"model": model})

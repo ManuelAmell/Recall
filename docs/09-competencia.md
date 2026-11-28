@@ -1,7 +1,6 @@
 # Comparativa con la competencia
 
-> **Aviso**: esta tabla se basa en conocimiento general de estos proyectos y **no ha sido verificada** contra su documentación actual. Todo lo marcado como *por verificar* debe comprobarse (docs oficiales o repo) antes de ponerlo en el deck. No se incluyen cifras de rendimiento de terceros.
-> Responsable de verificarlo: D, antes de las 14:00 (si no da tiempo, en el deck solo se usa §2 "Qué hacemos distinto", que no depende de datos de terceros). Al verificar cada celda, se anota la fuente (URL) en §3.
+> **Aviso**: esta tabla se basa en conocimiento general de estos proyectos y **no ha sido verificada** contra su documentación actual durante el hackatón. Ninguna celda `*pv*` se usa en el pitch deck ni en la presentación; en el deck se usa únicamente §2 "Qué hacemos distinto", que describe solo el diseño de Recall. No se incluyen cifras de rendimiento de terceros.
 
 ## 1. Tabla
 

@@ -1,0 +1,42 @@
+# Despliegue de la API de Recall en Render (https://render.com/docs/blueprint-spec).
+# El panel va aparte, en Vercel (ver frontend/vercel.json y docs/11-despliegue.md).
+services:
+  - type: web
+    name: recall-api
+    runtime: docker
+    plan: starter
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: recall-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      # NUNCA valores reales en el repo: se rellenan en el panel de Render.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RECALL_ADMIN_TOKEN
+        sync: false
+      # Dominios del panel, separados por comas; incluye el de Vercel al desplegarlo.
+      - key: RECALL_CORS_ORIGINS
+        sync: false
+      - key: RECALL_LLM_PROVIDER
+        value: gemini
+      - key: RECALL_LLM_MODE
+        value: live
+      - key: RECALL_DB_PATH
+        value: /data/recall.db
+      # El contenedor escucha en 0.0.0.0 y prefiere PORT (Render lo inyecta).
+      - key: RECALL_API_HOST
+        value: 0.0.0.0
+      - key: RECALL_SEED_ON_START
+        value: "1"
+      - key: RECALL_RATE_LIMIT_PER_MIN
+        value: "20"
+      - key: RECALL_TRUST_PROXY
+        value: "1"
+      - key: RECALL_SLEEP_INTERVAL_SECONDS
+        value: "0"

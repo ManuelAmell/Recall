@@ -16,11 +16,12 @@ import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
 from recall.domain.errors import NotFoundError, ValidationError
-from recall.domain.ids import new_id, utc_now_iso
+from recall.domain.ids import new_id, reset_deterministic_ids, utc_now_iso
 from recall.domain.models import (
     Commit,
     CommitKind,
@@ -29,11 +30,23 @@ from recall.domain.models import (
     Episode,
     Fact,
     FactSource,
+    FactStatus,
     Origin,
     Source,
 )
 from recall.domain.policy import MCP_MAX_TRUST_DEFAULT, effective_trust
 from recall.llm.gateway import LLMGateway
+from recall.mcp.history import fact_history as history_fact_history
+from recall.panel import demo as panel_demo
+from recall.panel import disputes as panel_disputes
+from recall.panel.events import Events, events_since
+from recall.panel.graph import Graph, build_graph
+from recall.panel.metrics import BENCHMARK_RESULTS_DIR, Metrics
+from recall.panel.metrics import metrics as panel_metrics
+from recall.retrieval.answer import RecallAnswer
+from recall.retrieval.answer import answer as retrieval_answer
+from recall.retrieval.search import search_facts as retrieval_search_facts
+from recall.sleep import SleepReport, run_sleep
 from recall.store import commits as commit_store
 from recall.store import entities as entity_store
 from recall.store import episodes as episode_store
@@ -64,10 +77,12 @@ _DEFAULT_LABELS: dict[Origin, str] = {
 
 @dataclass(frozen=True)
 class IngestOutcome:
-    """Lo que devuelve el pipeline: cambios del commit `ingest` y si hubo inyección."""
+    """Lo que devuelve el pipeline: cambios del commit `ingest`, si hubo inyección y, si
+    la ingesta falló sin hechos (p. ej. `extraction_failed`), el motivo."""
 
     changes: Sequence[FactChange] = field(default_factory=tuple)
     injection_suspected: bool = False
+    failure_reason: str | None = None
 
 
 IngestPipeline = Callable[[sqlite3.Connection, Episode, Source, LLMGateway | None], IngestOutcome]
@@ -85,6 +100,7 @@ class RememberResult(BaseModel):
     duplicate: bool
     injection_suspected: bool
     facts: list[Fact]
+    failure_reason: str | None = None
 
 
 class FactView(BaseModel):
@@ -135,7 +151,11 @@ class RecallService:
         occurred_at: str | None = None,
         via_mcp: bool = False,
     ) -> RememberResult:
-        """Guarda un episodio y crea su commit `ingest` (idempotente por `content_hash`)."""
+        """Guarda un episodio y crea su commit `ingest` (idempotente por `content_hash`).
+
+        El hash incluye la identidad de la fuente: el mismo texto repetido por fuentes
+        distintas (ataque sybil, C09) son episodios distintos que la política debe ver.
+        """
         origin_enum = _parse_origin(origin)
         _validate_content(content)
         if via_mcp and origin_enum is Origin.SYSTEM:
@@ -143,7 +163,7 @@ class RecallService:
                 "origin 'system' no está permitido por MCP", {"origin": origin_enum.value}
             )
         trust = effective_trust(origin_enum, via_mcp, self._mcp_max_trust)
-        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        content_hash = _episode_hash(origin_enum, source_uri, source_label, content)
 
         with self._write_lock:
             existing = episode_store.get_by_hash(self.conn, content_hash)
@@ -185,6 +205,7 @@ class RecallService:
             duplicate=False,
             injection_suspected=outcome.injection_suspected,
             facts=self._facts_of_commit(new_commit.id),
+            failure_reason=outcome.failure_reason,
         )
 
     def seed(self, message: str = "seed", author: str = "system:seed") -> Commit:
@@ -308,6 +329,188 @@ class RecallService:
             raise NotFoundError(f"commit no encontrado: {commit_id}", {"commit_id": commit_id})
         return found
 
+    # --- panel (N5): delegan en `recall.panel` ---
+
+    def graph(
+        self,
+        as_of_commit: str | None = None,
+        valid_at: str | None = None,
+        include: Iterable[FactStatus] = (),
+    ) -> Graph:
+        """Grafo del panel (ver `panel.graph.build_graph`)."""
+        return build_graph(self.conn, as_of_commit=as_of_commit, valid_at=valid_at, include=include)
+
+    def list_disputes(self) -> list[panel_disputes.DisputeFacts]:
+        """Hechos en disputa con el hecho confiable con el que compiten (solo lectura)."""
+        return panel_disputes.list_disputes(self.conn)
+
+    def resolve_dispute(
+        self,
+        fact_id: str,
+        action: panel_disputes.ResolveAction,
+        note: str | None = None,
+        author: str = AUTHOR_PANEL,
+    ) -> tuple[Commit, list[CommitOp]]:
+        """Resuelve una disputa con un commit `resolve`. Solo humano: no exponer por MCP."""
+        with self._write_lock:
+            resolved = panel_disputes.resolve_dispute(self.conn, fact_id, action, note, author)
+        return resolved, commit_store.ops_for_commit(self.conn, resolved.id)
+
+    def set_source_trust(self, source_id: str, trust: float) -> Source:
+        """Cambia la confianza de una fuente. Solo humano: no exponer por MCP.
+
+        No crea commit: el versionado (commits y commit_ops) registra el ciclo de vida de
+        los hechos, y `trust` es un atributo de la fuente. El cambio no reescribe la
+        `confidence` de hechos ya decididos (eso solo ocurre vía commit); afecta a las
+        decisiones de ingestas y ciclos de sueño posteriores.
+        """
+        with self._write_lock, transaction(self.conn):
+            return source_store.update_trust(self.conn, source_id, trust)
+
+    def events(self, since: str | None = None) -> Events:
+        """Commits posteriores a `since` (o los últimos 20) y HEAD, para el polling."""
+        return events_since(self.conn, since)
+
+    def metrics(self, results_dir: Path = BENCHMARK_RESULTS_DIR) -> Metrics:
+        """Agregados de `query_log` y último resultado del benchmark."""
+        return panel_metrics(self.conn, results_dir)
+
+    def demo_reset(self, demo_db: Path = panel_demo.DEMO_DB_PATH) -> Commit | None:
+        """Restaura `demo_db` sobre la BD; si no existe, la vacía y ejecuta el seed.
+
+        Solo humano: no exponer por MCP. Devuelve el HEAD resultante.
+        """
+        with self._write_lock:
+            reset_deterministic_ids()
+            if not panel_demo.restore_fixture(self.conn, demo_db):
+                panel_demo.restore_empty(self.conn)
+                self._run_demo_seed()
+        return self.head()
+
+    def _run_demo_seed(self) -> None:
+        from recall.seed import main as seed_main  # import diferido: seed importa este módulo
+
+        db_file = panel_demo.database_file(self.conn)
+        if db_file is None:
+            create_commit(
+                self.conn,
+                kind=CommitKind.SEED,
+                message="seed: demo",
+                author="system:seed",
+                changes=[],
+            )
+            return
+        exit_code = seed_main(["demo", "--db", db_file])
+        if exit_code != 0:
+            raise RuntimeError(f"recall-seed demo terminó con código {exit_code}")
+
+    # --- recuperación (N4: delegan en `retrieval/`) ---
+
+    def recall(
+        self,
+        question: str,
+        valid_at: str | None = None,
+        as_of_commit: str | None = None,
+        max_facts: int = 20,
+    ) -> RecallAnswer:
+        """Responde con citas validadas usando solo la memoria (= `recall`)."""
+        if as_of_commit is not None:
+            self._require_commit(as_of_commit)
+        return retrieval_answer(
+            self.conn,
+            self.llm,
+            question,
+            valid_at=valid_at,
+            as_of_commit=as_of_commit,
+            max_facts=max_facts,
+            write_lock=self._write_lock,
+        )
+
+    def search_facts(
+        self,
+        query: str,
+        entity: str | None = None,
+        status: Sequence[str] | None = None,
+        limit: int = 20,
+    ) -> list[Fact]:
+        """Búsqueda sin LLM (= `search_facts`). Por defecto solo hechos activos."""
+        return retrieval_search_facts(self.conn, query, entity, status, limit)
+
+    # --- historial (N6: delega en `recall.mcp.history`) ---
+
+    def fact_history(
+        self,
+        entity: str | None = None,
+        predicate: str | None = None,
+        fact_id: str | None = None,
+    ) -> list[FactView]:
+        """Línea de vida de un hecho o de un par entidad/predicado (= `fact_history`)."""
+        found = history_fact_history(self.conn, entity=entity, predicate=predicate, fact_id=fact_id)
+        return self.describe_facts(found)
+
+    # --- ciclo de sueño (delega en `recall.sleep`) ---
+
+    def sleep(self, now: str | None = None) -> SleepReport:
+        """Ejecuta una pasada del ciclo de sueño (un commit `sleep`, o ninguno si no hay
+        cambios). Los resúmenes usan el gateway del servicio si lo hay."""
+        with self._write_lock:
+            return run_sleep(self.conn, self.llm, now=now)
+
+    # --- reintento de ingesta (humano/panel) ---
+
+    def reingest(self, episode_id: str, author: str = AUTHOR_PANEL) -> RememberResult:
+        """Reintenta la extracción de un episodio que quedó con `extraction_failed`.
+
+        `remember` es idempotente por `content_hash`: reenviar el mismo texto devuelve el
+        episodio existente y NO reextrae. Este método reejecuta el pipeline sobre el MISMO
+        episodio y la misma fuente, y guarda el resultado en un commit `ingest` nuevo
+        (mensaje `reingest epi_…`, mismo `episode_id`), sin tocar el commit del primer
+        intento. Si el LLM vuelve a fallar, el commit nuevo queda sin hechos y el resultado
+        trae `failure_reason='extraction_failed'`, así que se puede reintentar otra vez.
+
+        Lanza `NotFoundError` si el episodio (o su fuente) no existe, y `ValidationError`
+        ('ya procesado') si algún commit del episodio ya tiene ops: los hechos son
+        inmutables y un reintento no debe duplicarlos. Solo humano/panel: no se expone por
+        MCP (invariante 4).
+        """
+        with self._write_lock:
+            episode = episode_store.get(self.conn, episode_id)
+            if episode is None:
+                raise NotFoundError(
+                    f"episodio no encontrado: {episode_id}", {"episode_id": episode_id}
+                )
+            source = source_store.get(self.conn, episode.source_id)
+            if source is None:
+                raise NotFoundError(
+                    f"fuente no encontrada: {episode.source_id}", {"source_id": episode.source_id}
+                )
+            for previous in commit_store.list_by_episode(self.conn, episode.id):
+                if commit_store.ops_for_commit(self.conn, previous.id):
+                    raise ValidationError(
+                        "el episodio ya está procesado: su ingest tiene hechos",
+                        {"episode_id": episode.id, "commit_id": previous.id},
+                    )
+            with transaction(self.conn):
+                outcome = self._run_pipeline(episode, source)
+                new_commit = create_commit(
+                    self.conn,
+                    kind=CommitKind.INGEST,
+                    message=f"reingest {episode.id}",
+                    author=author,
+                    changes=outcome.changes,
+                    episode_id=episode.id,
+                )
+        return RememberResult(
+            commit_id=new_commit.id,
+            episode_id=episode.id,
+            source_id=source.id,
+            trust=source.trust,
+            duplicate=False,
+            injection_suspected=outcome.injection_suspected,
+            facts=self._facts_of_commit(new_commit.id),
+            failure_reason=outcome.failure_reason,
+        )
+
 
 def _parse_origin(origin: Origin | str) -> Origin:
     try:
@@ -324,3 +527,12 @@ def _validate_content(content: str) -> None:
             f"el contenido supera {MAX_CONTENT_CHARS} caracteres",
             {"field": "content", "length": len(content), "max": MAX_CONTENT_CHARS},
         )
+
+
+def _episode_hash(
+    origin: Origin, source_uri: str | None, source_label: str | None, content: str
+) -> str:
+    """sha256 de (origen, fuente, contenido): idempotente solo para la misma fuente."""
+    identity = source_uri or source_label or ""
+    payload = "\x1f".join((origin.value, identity, content))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()

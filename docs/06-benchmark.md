@@ -1,6 +1,6 @@
 # Plan de benchmark
 
-> **No hay resultados todavía.** Este documento define qué se mide y cómo. Las cifras saldrán solo del runner (`benchmark/results/`), nunca a mano.
+> **Última corrida medida (10 casos, `gemini-3.5-flash-lite`, modo `live`)**: [`benchmark/results/20261128T180457498284Z.md`](../benchmark/results/20261128T180457498284Z.md) (resumen en [`20261128T180457498284Z.json`](../benchmark/results/20261128T180457498284Z.json); primera corrida, antes de los arreglos, en `20261128T174356610255Z.md`; no es un resultado vigente). Graphiti, Mem0, el coste de ingesta y los 15 casos restantes permanecen **no medidos**. Toda cifra del deck sale solo del runner.
 
 ## 1. Preguntas que responde
 1. ¿Recall responde con el valor **vigente** cuando hubo contradicciones, sin perder el histórico?
@@ -146,11 +146,15 @@ Están en [`benchmark/dataset/cases.jsonl`](../benchmark/dataset/cases.jsonl). R
 
 ## 6. Ejecución
 
+Desde la raíz del repositorio, después de configurar el proveedor del LLM:
+
 ```bash
-cd backend
-uv run python -m benchmark.runner --systems recall,rag,fullctx --cases ../benchmark/dataset/cases.jsonl \
-  --out ../benchmark/results/$(date +%Y%m%d-%H%M).json
-uv run python -m benchmark.report ../benchmark/results/<archivo>.json   # genera la tabla Markdown
+uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx
 ```
 
-La primera corrida se hace en modo `record`, así el panel y la demo pueden reproducirla offline en modo `replay`.
+El runner genera el resumen JSON y la tabla Markdown en `benchmark/results/`.
+El modo `replay` requiere una respuesta guardada para cada clave del gateway.
+Los baselines generan entradas estables. En Recall, una nueva base crea IDs de
+hechos distintos, así que grabar una corrida sobre una base efímera puede
+producir claves distintas en la siguiente corrida. Para las mediciones de
+Recall, usa `live`. Consulta [benchmark/README.md](../benchmark/README.md).

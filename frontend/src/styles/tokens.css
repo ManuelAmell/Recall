@@ -1,0 +1,36 @@
+:root {
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  --font: Inter, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-raised: #f0f0f1;
+  --text: #1b1b1f;
+  --text-dim: #5b5b66;
+  --border: #e2e2e6;
+  --c-active: #087468;
+  --c-disputed: #975d11;
+  --c-rejected: #a13e35;
+  --c-muted: #646775;
+  --c-revert: #2f6fd6;
+  --c-sleep: #6c46de;
+  --radius: 12px;
+  --space: 8px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111114;
+  --surface: #1a1a1f;
+  --surface-raised: #222229;
+  --text: #ececf1;
+  --text-dim: #ababba;
+  --border: #34343f;
+  --c-active: #53d7c4;
+  --c-disputed: #f0b85b;
+  --c-rejected: #fb9085;
+  --c-muted: #9a9aad;
+  --c-revert: #8ab8ff;
+  --c-sleep: #b6a5ff;
+}

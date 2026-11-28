@@ -83,6 +83,7 @@ class RememberOut(BaseModel):
     injection_suspected: bool
     duplicate: bool
     facts: list[FactBrief]
+    failure_reason: str | None = None
 
 
 class CommitOut(BaseModel):
