@@ -36,6 +36,7 @@ from recall.domain.models import (
 )
 from recall.domain.policy import MCP_MAX_TRUST_DEFAULT, effective_trust
 from recall.llm.gateway import LLMGateway
+from recall.mcp.history import fact_history as history_fact_history
 from recall.panel import demo as panel_demo
 from recall.panel import disputes as panel_disputes
 from recall.panel.events import Events, events_since
@@ -432,6 +433,18 @@ class RecallService:
     ) -> list[Fact]:
         """Búsqueda sin LLM (= `search_facts`). Por defecto solo hechos activos."""
         return retrieval_search_facts(self.conn, query, entity, status, limit)
+
+    # --- historial (N6: delega en `recall.mcp.history`) ---
+
+    def fact_history(
+        self,
+        entity: str | None = None,
+        predicate: str | None = None,
+        fact_id: str | None = None,
+    ) -> list[FactView]:
+        """Línea de vida de un hecho o de un par entidad/predicado (= `fact_history`)."""
+        found = history_fact_history(self.conn, entity=entity, predicate=predicate, fact_id=fact_id)
+        return self.describe_facts(found)
 
 
 def _parse_origin(origin: Origin | str) -> Origin:
