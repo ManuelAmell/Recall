@@ -46,6 +46,8 @@ def test_answer_cites_delivered_fact_and_logs(db: sqlite3.Connection, scenario: 
     )
     assert "fuente: Chat con usuario (user_said)" in variables["facts_as_lines"]
     assert variables["valid_at_or_null"] == "null"
+    # solo fecha (YYYY-MM-DD): con hora, la clave de replay cambiaría en cada consulta
+    assert len(variables["now"]) == 10 and variables["now"][4] == "-"
     assert variables["question"] == "¿Dónde vive el usuario?"
 
     (row,) = query_log.list_recent(db)
