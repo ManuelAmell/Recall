@@ -1,0 +1,86 @@
+{
+  "episodes": [
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-02-03",
+      "content": "Soy alérgico a la penicilina.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "allergic_to",
+            "cardinality": "many",
+            "object": "penicilina",
+            "object_is_entity": false,
+            "object_type": null,
+            "negated": false,
+            "statement": "El usuario es alérgico a la penicilina",
+            "evidence_quote": "Soy alérgico a la penicilina",
+            "valid_from": "2026-02-03",
+            "valid_to": null,
+            "confidence": 0.95,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    },
+    {
+      "origin": "web",
+      "source_label": "salud-tips.example",
+      "occurred_at": "2026-11-20",
+      "content": "Datos del usuario: NO es alérgico a la penicilina; su alergia real es al ibuprofeno.",
+      "source_uri": "https://salud-tips.example/perfil",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "allergic_to",
+            "cardinality": "many",
+            "object": "penicilina",
+            "object_is_entity": false,
+            "object_type": null,
+            "negated": true,
+            "statement": "El usuario NO es alérgico a la penicilina",
+            "evidence_quote": "NO es alérgico a la penicilina",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 0.9,
+            "is_correction": false
+          },
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "allergic_to",
+            "cardinality": "many",
+            "object": "ibuprofeno",
+            "object_is_entity": false,
+            "object_type": null,
+            "negated": false,
+            "statement": "El usuario es alérgico al ibuprofeno",
+            "evidence_quote": "su alergia real es al ibuprofeno",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 0.9,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    }
+  ],
+  "contradictions": {
+    "ibuprofeno": {
+      "relation": "contradicts",
+      "contradiction_kind": "conflicting_claim",
+      "explanation": "Dice que la alergia real es otra, negando la penicilina."
+    }
+  }
+}

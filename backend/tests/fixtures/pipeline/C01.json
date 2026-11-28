@@ -1,0 +1,62 @@
+{
+  "episodes": [
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-01-10",
+      "content": "Vivo en Medellín, en Laureles.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "lives_in",
+            "cardinality": "one",
+            "object": "Medellín",
+            "object_is_entity": true,
+            "object_type": "place",
+            "negated": false,
+            "statement": "El usuario vive en Medellín",
+            "evidence_quote": "Vivo en Medellín",
+            "valid_from": "2026-01-10",
+            "valid_to": null,
+            "confidence": 0.95,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    },
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-06-02",
+      "content": "Ya me mudé a Bogotá, desde hoy vivo en Chapinero.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "lives_in",
+            "cardinality": "one",
+            "object": "Bogotá",
+            "object_is_entity": true,
+            "object_type": "place",
+            "negated": false,
+            "statement": "El usuario vive en Bogotá",
+            "evidence_quote": "Ya me mudé a Bogotá",
+            "valid_from": "2026-06-02",
+            "valid_to": null,
+            "confidence": 0.95,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    }
+  ]
+}
