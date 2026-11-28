@@ -5,6 +5,7 @@ import logging
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from typing import cast
 
 import uvicorn
 from fastapi import FastAPI
@@ -23,7 +24,7 @@ from recall.llm.gateway import LLMGateway
 from recall.pipeline import ingest
 from recall.service import RecallService
 from recall.sleep.config import get_sleep_settings
-from recall.store.db import connect, migrate
+from recall.store.db import ThreadLocalConnection, migrate
 
 logger = logging.getLogger("recall.api")
 
@@ -93,13 +94,14 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        own: sqlite3.Connection | None = None
+        own: ThreadLocalConnection | None = None
         if conn is None:
-            own = connect(cfg.db_path)
-            applied = migrate(own)
+            # Una conexión por hilo del threadpool: sqlite3 no admite una compartida.
+            own = ThreadLocalConnection(cfg.db_path)
+            applied = migrate(cast(sqlite3.Connection, own))
             logger.info("BD %s lista (migraciones aplicadas: %s)", cfg.db_path, applied)
-            app.state.service = build_service(own, cfg)
-            seed_empty_database(own, app.state.service, cfg)
+            app.state.service = build_service(cast(sqlite3.Connection, own), cfg)
+            seed_empty_database(cast(sqlite3.Connection, own), app.state.service, cfg)
         app.state.sleep_task = _start_sleep_task(
             app.state.service, get_sleep_settings().sleep_interval_seconds
         )

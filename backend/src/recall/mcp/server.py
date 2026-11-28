@@ -8,13 +8,14 @@ en vivo lo que escribe el agente. Por stdio, stdout es el canal del protocolo: n
 import logging
 import sqlite3
 import sys
+from typing import cast
 
 from mcp.server.mcpserver import MCPServer
 
 from recall.api.main import build_service
 from recall.api.settings import ApiSettings, get_api_settings
 from recall.mcp.tools import create_server
-from recall.store.db import connect, migrate
+from recall.store.db import ThreadLocalConnection, migrate
 
 logger = logging.getLogger("recall.mcp")
 
@@ -22,7 +23,8 @@ logger = logging.getLogger("recall.mcp")
 def build_server(settings: ApiSettings | None = None) -> tuple[MCPServer, sqlite3.Connection]:
     """Abre y migra la BD, crea el servicio (gateway y pipeline reales) y el servidor."""
     cfg = settings or get_api_settings()
-    conn = connect(cfg.db_path)
+    # Una conexión por hilo: las herramientas síncronas corren en el threadpool.
+    conn = cast(sqlite3.Connection, ThreadLocalConnection(cfg.db_path))
     applied = migrate(conn)
     logger.info("BD %s lista (migraciones aplicadas: %s)", cfg.db_path, applied)
     return create_server(build_service(conn, cfg)), conn

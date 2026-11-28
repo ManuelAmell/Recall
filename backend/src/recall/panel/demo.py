@@ -13,7 +13,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from recall.llm.config import BACKEND_DIR, REPO_ROOT
-from recall.store.db import connect, migrate
+from recall.store.db import connect, migrate, raw_connection
 
 DEMO_DB_PATH: Path = REPO_ROOT / "demo" / "fixtures" / "demo.db"
 
@@ -38,7 +38,7 @@ def restore_fixture(conn: sqlite3.Connection, demo_db: Path) -> bool:
         return False
     source = sqlite3.connect(f"{demo_db.resolve().as_uri()}?mode=ro", uri=True)
     try:
-        source.backup(conn)
+        source.backup(raw_connection(conn))
     finally:
         source.close()
     migrate(conn)
@@ -50,7 +50,7 @@ def restore_empty(conn: sqlite3.Connection) -> None:
     fresh = connect(":memory:")
     try:
         migrate(fresh)
-        fresh.backup(conn)
+        fresh.backup(raw_connection(conn))
     finally:
         fresh.close()
 
