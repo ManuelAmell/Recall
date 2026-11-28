@@ -7,6 +7,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from recall.llm import config as llm_config
 from recall.llm.config import get_settings
 from recall.store.db import connect, migrate
 
@@ -16,6 +17,11 @@ _HERMETIC_LLM_ENV = {
     "RECALL_LLM_MODE": "live",
     "ANTHROPIC_API_KEY": "",
     "GEMINI_API_KEY": "",
+    "RECALL_MODEL_MAIN": llm_config.DEFAULT_MODEL_MAIN,
+    "RECALL_MODEL_FAST": llm_config.DEFAULT_MODEL_FAST,
+    "RECALL_GEMINI_MODEL_MAIN": llm_config.DEFAULT_GEMINI_MODEL_MAIN,
+    "RECALL_GEMINI_MODEL_FAST": llm_config.DEFAULT_GEMINI_MODEL_FAST,
+    "RECALL_GEMINI_THINKING_LEVEL": "low",
 }
 
 
