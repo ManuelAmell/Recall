@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from recall.domain.errors import RecallError
 
 STATUS_BY_CODE: dict[str, int] = {
+    "unauthorized": 401,
+    "rate_limited": 429,
     "not_found": 404,
     "validation_error": 422,
     "revert_conflict": 409,

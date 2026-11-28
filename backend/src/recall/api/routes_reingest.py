@@ -13,12 +13,13 @@ from fastapi import APIRouter
 
 from recall.api.routes import ServiceDep
 from recall.api.schemas import FactBrief, RememberOut
+from recall.api.security import AdminDep
 
 router = APIRouter(prefix="/api")
 
 
 @router.post("/episodes/{episode_id}/reingest", response_model=RememberOut, status_code=201)
-def post_episode_reingest(episode_id: str, service: ServiceDep) -> RememberOut:
+def post_episode_reingest(episode_id: str, service: ServiceDep, _: AdminDep) -> RememberOut:
     """Reintenta un episodio sin hechos. 404 si no existe, 422 si ya está procesado."""
     result = service.reingest(episode_id)
     return RememberOut(

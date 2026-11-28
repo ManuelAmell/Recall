@@ -35,10 +35,22 @@ export class ApiError extends Error {
 
 const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 
+function adminHeaders(): Record<string, string> {
+  try {
+    const token = sessionStorage.getItem('recall_admin_token')
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  } catch {
+    return {}
+  }
+}
+
 async function request<T>(path: string, body?: object): Promise<T> {
   const response = await fetch(apiBase + path, {
     method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      ...adminHeaders(),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(body ? 90_000 : 6_000),
   })

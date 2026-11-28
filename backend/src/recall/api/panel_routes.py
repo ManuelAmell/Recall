@@ -25,6 +25,7 @@ from recall.api.panel_schemas import (
 )
 from recall.api.routes import ServiceDep, to_fact_out
 from recall.api.schemas import ChangeOut, CommitOut, SourceOut
+from recall.api.security import AdminDep
 from recall.panel.demo import PanelSettings
 from recall.panel.graph import normalize_valid_at, parse_include
 from recall.panel.metrics import BENCHMARK_RESULTS_DIR
@@ -82,7 +83,7 @@ def get_disputes(service: ServiceDep) -> DisputesOut:
 
 
 @panel_router.post("/disputes/{fact_id}/resolve", response_model=ResolveOut)
-def post_resolve(fact_id: str, body: ResolveIn, service: ServiceDep) -> ResolveOut:
+def post_resolve(fact_id: str, body: ResolveIn, service: ServiceDep, _: AdminDep) -> ResolveOut:
     """Resuelve una disputa con un commit `resolve`. Solo humano: no exponer por MCP."""
     resolved, ops = service.resolve_dispute(fact_id, body.action, body.note)
     return ResolveOut(
@@ -97,7 +98,9 @@ def post_resolve(fact_id: str, body: ResolveIn, service: ServiceDep) -> ResolveO
 
 
 @panel_router.patch("/sources/{source_id}", response_model=SourceOut)
-def patch_source(source_id: str, body: SourceTrustIn, service: ServiceDep) -> SourceOut:
+def patch_source(
+    source_id: str, body: SourceTrustIn, service: ServiceDep, _: AdminDep
+) -> SourceOut:
     """Cambia la confianza de una fuente. Solo humano: no exponer por MCP.
 
     No crea commit: los commits versionan hechos y `trust` es de la fuente (ver
@@ -128,7 +131,9 @@ def get_metrics(service: ServiceDep, results_dir: ResultsDirDep) -> MetricsOut:
 
 
 @panel_router.post("/demo/reset", response_model=DemoResetOut)
-def post_demo_reset(service: ServiceDep, settings: PanelSettingsDep) -> DemoResetOut | JSONResponse:
+def post_demo_reset(
+    service: ServiceDep, settings: PanelSettingsDep, _: AdminDep
+) -> DemoResetOut | JSONResponse:
     """Restaura la BD de la demo. Solo humano: no exponer por MCP. Requiere `RECALL_DEMO=1`."""
     if not settings.demo:
         return error_response(
