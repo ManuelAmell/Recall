@@ -74,3 +74,13 @@ def stats(conn: sqlite3.Connection, system: str = "recall") -> dict[str, Any]:
         (system,),
     ).fetchone()
     return dict(row)
+
+
+def measurements(conn: sqlite3.Connection, system: str = "recall") -> list[dict[str, Any]]:
+    """Latencias y tokens de cada consulta del sistema (para percentiles en Python)."""
+    rows = conn.execute(
+        "SELECT retrieval_ms, total_ms, input_tokens, fullctx_tokens FROM query_log"
+        " WHERE system = ? ORDER BY id",
+        (system,),
+    ).fetchall()
+    return [dict(row) for row in rows]
