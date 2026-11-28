@@ -25,3 +25,15 @@ Dependencias previstas: `fastapi`, `uvicorn`, `pydantic`, `mcp`, `anthropic`, `h
 Consulta la documentación actual (Context7) antes de fijar versiones y APIs.
 
 Comandos: ver [AGENTS.md](../AGENTS.md#comandos).
+
+## Proveedor LLM
+
+En el `.env` de la raíz, configura `RECALL_LLM_PROVIDER=gemini` y
+`GEMINI_API_KEY` para usar Google Gemini. El modelo por defecto es
+`gemini-3.8-flash`. Para Anthropic, usa `RECALL_LLM_PROVIDER=anthropic` con
+`ANTHROPIC_API_KEY`.
+
+`RECALL_MODEL_MAIN` y `RECALL_MODEL_FAST` permiten elegir otros modelos del
+proveedor. Los modos `live`, `record` y `replay` se seleccionan con
+`RECALL_LLM_MODE`. Para reproducir la caché, usa los mismos modelos con los
+que se grabó.
