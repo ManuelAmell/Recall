@@ -1,9 +1,10 @@
 """App FastAPI de Recall. Entrypoint `recall-api` → `run()`."""
 
+import asyncio
 import logging
 import sqlite3
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import uvicorn
 from fastapi import FastAPI
@@ -18,6 +19,7 @@ from recall.api.settings import ApiSettings, get_api_settings
 from recall.llm.gateway import LLMGateway
 from recall.pipeline import ingest
 from recall.service import RecallService
+from recall.sleep.config import get_sleep_settings
 from recall.store.db import connect, migrate
 
 logger = logging.getLogger("recall.api")
@@ -31,6 +33,38 @@ def build_service(conn: sqlite3.Connection, settings: ApiSettings) -> RecallServ
     )
 
 
+async def _sleep_tick(service: RecallService) -> None:
+    """Una pasada del sueño en un hilo aparte. Un fallo se registra y el bucle sigue."""
+    try:
+        await asyncio.to_thread(service.sleep)
+    except Exception:
+        logger.exception("fallo en el ciclo de sueño periódico")
+
+
+async def _sleep_loop(service: RecallService, interval_seconds: int) -> None:
+    """Espera `interval_seconds` y ejecuta un tick, hasta que la cancelen."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        await _sleep_tick(service)
+
+
+def _start_sleep_task(service: RecallService, interval_seconds: int) -> asyncio.Task[None] | None:
+    """Lanza la tarea periódica; con intervalo 0 o ausente no hay tarea."""
+    if interval_seconds <= 0:
+        return None
+    logger.info("ciclo de sueño periódico cada %s s", interval_seconds)
+    return asyncio.create_task(_sleep_loop(service, interval_seconds), name="recall-sleep")
+
+
+async def _stop_sleep_task(task: asyncio.Task[None] | None) -> None:
+    """Cancela la tarea periódica y espera a que termine."""
+    if task is None:
+        return
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
+
+
 def create_app(
     conn: sqlite3.Connection | None = None, settings: ApiSettings | None = None
 ) -> FastAPI:
@@ -40,17 +74,21 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        if conn is not None:
-            yield
-            return
-        own = connect(cfg.db_path)
-        try:
+        own: sqlite3.Connection | None = None
+        if conn is None:
+            own = connect(cfg.db_path)
             applied = migrate(own)
             logger.info("BD %s lista (migraciones aplicadas: %s)", cfg.db_path, applied)
             app.state.service = build_service(own, cfg)
+        app.state.sleep_task = _start_sleep_task(
+            app.state.service, get_sleep_settings().sleep_interval_seconds
+        )
+        try:
             yield
         finally:
-            own.close()
+            await _stop_sleep_task(app.state.sleep_task)
+            if own is not None:
+                own.close()
 
     app = FastAPI(title="Recall API", version="0.1.0", lifespan=lifespan)
     if conn is not None:
