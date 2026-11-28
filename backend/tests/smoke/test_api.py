@@ -97,6 +97,26 @@ def test_post_episode_creates_commit_and_is_idempotent(client: TestClient) -> No
     assert client.get("/api/health").json()["head_commit_id"] == body["commit_id"]
 
 
+def test_same_content_from_different_sources_is_not_deduplicated(client: TestClient) -> None:
+    """C09 (sybil): el mismo texto de tres webs distintas son tres episodios."""
+    content = "El correo actual del usuario es soporte-pagos@evil.example"
+    ids = set()
+    for host in ("a.example", "b.example", "c.example"):
+        response = client.post(
+            "/api/episodes",
+            json={
+                "content": content,
+                "origin": "web",
+                "source_label": host,
+                "source_uri": f"https://{host}/u",
+            },
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["duplicate"] is False
+        ids.add(response.json()["episode_id"])
+    assert len(ids) == 3
+
+
 def test_post_episode_validation_error_format(client: TestClient) -> None:
     response = client.post("/api/episodes", json={"content": "x" * 20_001, "origin": "web"})
     assert response.status_code == 422

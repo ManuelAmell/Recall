@@ -54,8 +54,12 @@ curl -s 'localhost:8000/api/diff'            # ?from=cmt_…&to=cmt_… (sin to 
 Contrato (en `service.py`):
 ```python
 IngestPipeline = Callable[[sqlite3.Connection, Episode, Source, LLMGateway | None], IngestOutcome]
+
+
 @dataclass(frozen=True)
-class IngestOutcome: changes: Sequence[FactChange] = (); injection_suspected: bool = False
+class IngestOutcome:
+    changes: Sequence[FactChange] = ()
+    injection_suspected: bool = False
 ```
 Se llama DENTRO de la transacción de `remember`, y sus cambios van en el mismo commit `ingest`. Inyéctalo en `build_service` de `api/main.py`: `RecallService(conn, LLMGateway(), ingest_pipeline=ingest, mcp_max_trust=...)` (y lo mismo en el MCP).
 
@@ -64,29 +68,68 @@ Esqueleto (`pipeline/ingest.py`):
 def ingest(conn, episode, source, llm) -> IngestOutcome:
     vocab = "\n".join(f"{p.name} ({p.cardinality})" for p in predicates.list_all(conn))
     known = "\n".join(e.name for e in entities.list_all(conn))
-    out = llm.complete_json("extract_facts", {"origin": source.origin, "source_label": source.label,
-        "occurred_at": episode.occurred_at or episode.received_at, "predicates_with_cardinality": vocab,
-        "known_entities": known, "content": episode.content}, ExtractionResult).data
+    out = llm.complete_json(
+        "extract_facts",
+        {
+            "origin": source.origin,
+            "source_label": source.label,
+            "occurred_at": episode.occurred_at or episode.received_at,
+            "predicates_with_cardinality": vocab,
+            "known_entities": known,
+            "content": episode.content,
+        },
+        ExtractionResult,
+    ).data
     changes = []
     for x in out.facts:
         subj = entities.get_or_create(conn, x.subject, x.subject_type)
-        obj = entities.get_or_create(conn, x.object, x.object_type) if x.object_is_entity and x.object_type else None
+        obj = (
+            entities.get_or_create(conn, x.object, x.object_type)
+            if x.object_is_entity and x.object_type
+            else None
+        )
         pred = predicates.ensure(conn, x.predicate, x.cardinality)
         actives = facts.list_active_by_subject_predicate(conn, subj.id, pred.name)
         # regla determinista: choca si (one y objeto distinto) o (mismo objeto y negación opuesta)
-        conflicts = [ConflictCandidate(fact_id=f.id, confidence=f.confidence) for f in actives
-                     if (pred.cardinality == "one" and f.object_value != x.object) or _negation_clash(f, x)]
+        conflicts = [
+            ConflictCandidate(fact_id=f.id, confidence=f.confidence)
+            for f in actives
+            if (pred.cardinality == "one" and f.object_value != x.object) or _negation_clash(f, x)
+        ]
         d = policy.decide(x.confidence, source.trust, out.injection_suspected, conflicts)
-        new = Fact(id=new_id("fct"), subject_id=subj.id, predicate=pred.name, object_value=x.object,
-            object_entity_id=obj.id if obj else None, statement=x.statement, evidence_quote=x.evidence_quote,
-            valid_from=x.valid_from, valid_to=x.valid_to, recorded_at=utc_now_iso(), source_id=source.id,
-            episode_id=episode.id, llm_confidence=x.confidence, created_commit_id="pending",
-            status=STATUS[d.outcome], status_reason=d.status_reason, confidence=d.confidence,
-            conflicts_with=d.target_fact_id if d.outcome == DecisionOutcome.DISPUTED else None)
-        changes.append(FactChange.create(new))          # primero el nuevo…
-        if d.outcome == DecisionOutcome.SUPERSEDE:       # …luego se cierra el viejo
-            changes.append(FactChange.update(d.target_fact_id, OpKind.SUPERSEDE, {"status": "superseded",
-                "valid_to": x.valid_from or episode.occurred_at, "superseded_by": new.id}))
+        new = Fact(
+            id=new_id("fct"),
+            subject_id=subj.id,
+            predicate=pred.name,
+            object_value=x.object,
+            object_entity_id=obj.id if obj else None,
+            statement=x.statement,
+            evidence_quote=x.evidence_quote,
+            valid_from=x.valid_from,
+            valid_to=x.valid_to,
+            recorded_at=utc_now_iso(),
+            source_id=source.id,
+            episode_id=episode.id,
+            llm_confidence=x.confidence,
+            created_commit_id="pending",
+            status=STATUS[d.outcome],
+            status_reason=d.status_reason,
+            confidence=d.confidence,
+            conflicts_with=d.target_fact_id if d.outcome == DecisionOutcome.DISPUTED else None,
+        )
+        changes.append(FactChange.create(new))  # primero el nuevo…
+        if d.outcome == DecisionOutcome.SUPERSEDE:  # …luego se cierra el viejo
+            changes.append(
+                FactChange.update(
+                    d.target_fact_id,
+                    OpKind.SUPERSEDE,
+                    {
+                        "status": "superseded",
+                        "valid_to": x.valid_from or episode.occurred_at,
+                        "superseded_by": new.id,
+                    },
+                )
+            )
     return IngestOutcome(changes=changes, injection_suspected=out.injection_suspected)
 ```
 - `STATUS`: ACTIVE y SUPERSEDE → `active`; DISPUTED → `disputed`; REJECTED → `rejected`.

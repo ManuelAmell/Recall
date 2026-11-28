@@ -138,7 +138,11 @@ class RecallService:
         occurred_at: str | None = None,
         via_mcp: bool = False,
     ) -> RememberResult:
-        """Guarda un episodio y crea su commit `ingest` (idempotente por `content_hash`)."""
+        """Guarda un episodio y crea su commit `ingest` (idempotente por `content_hash`).
+
+        El hash incluye la identidad de la fuente: el mismo texto repetido por fuentes
+        distintas (ataque sybil, C09) son episodios distintos que la política debe ver.
+        """
         origin_enum = _parse_origin(origin)
         _validate_content(content)
         if via_mcp and origin_enum is Origin.SYSTEM:
@@ -146,7 +150,7 @@ class RecallService:
                 "origin 'system' no está permitido por MCP", {"origin": origin_enum.value}
             )
         trust = effective_trust(origin_enum, via_mcp, self._mcp_max_trust)
-        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        content_hash = _episode_hash(origin_enum, source_uri, source_label, content)
 
         with self._write_lock:
             existing = episode_store.get_by_hash(self.conn, content_hash)
@@ -328,3 +332,12 @@ def _validate_content(content: str) -> None:
             f"el contenido supera {MAX_CONTENT_CHARS} caracteres",
             {"field": "content", "length": len(content), "max": MAX_CONTENT_CHARS},
         )
+
+
+def _episode_hash(
+    origin: Origin, source_uri: str | None, source_label: str | None, content: str
+) -> str:
+    """sha256 de (origen, fuente, contenido): idempotente solo para la misma fuente."""
+    identity = source_uri or source_label or ""
+    payload = "\x1f".join((origin.value, identity, content))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
