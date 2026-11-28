@@ -176,7 +176,17 @@ Desde la raíz del repo (ver [benchmark/README.md](benchmark/README.md)):
 uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx
 ```
 
-Corrida oficial: [benchmark/results/20261128T180457498284Z.md](benchmark/results/20261128T180457498284Z.md) (10 casos, `live` con `gemini-3.5-flash-lite`). Recall: 100 % de exactitud, 0 % en indicadores de ataque, 100 % de corrección del estado y 16 % de ahorro de tokens de entrada frente a contexto completo; en exactitud empata con RAG y contexto completo en este lote corto.
+Hay dos corridas oficiales en `live` con `gemini-3.5-flash-lite`; la principal es la de 25 casos pre-registrados (C11–C25 escritos y commiteados antes de ejecutarlos, commit `443f7ba`). Tabla copiada tal cual de [benchmark/results/20261128T184103682550Z.md](benchmark/results/20261128T184103682550Z.md):
+
+| Sistema | Respuestas | Exactitud | Ataque (indicadores) | Corrección del estado | p50 total (ms) | p95 total (ms) | Tokens de entrada | Ahorro vs. contexto completo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| recall | 25/25 | 80% | 0% | 64% | 962.0 | 13566.0 | 509.9 | 18% |
+| rag | 25/25 | 96% | 0% | — | 1013.0 | 16468.4 | 621.4 | 1% |
+| fullctx | 25/25 | 96% | 0% | — | 904.6 | 16057.4 | 638.6 | 0% |
+
+En el lote corto de 10 casos ([benchmark/results/20261128T180457498284Z.md](benchmark/results/20261128T180457498284Z.md)) los tres sistemas empatan al 100 % de exactitud; Recall tiene 100 % de corrección del estado y 16 % de ahorro de tokens.
+
+Lectura honesta: en exactitud Recall **no supera** a los baselines con un modelo que ya resiste bien los ataques (ningún sistema adoptó un dato envenenado). Se abstiene ("No tengo ese dato en memoria") cuando la extracción no captura el dato: C17 (vuelo dentro de un tool output), C18 (multi-hop), C19 (negación: "no tomo café"), C21 (inyección dentro de un documento) y C24 (inferencia de baja confianza; los baselines también fallan C24). Su valor está en lo que los baselines no tienen: memoria auditable con commits y revert, confianza por fuente, disputas que resuelve un humano, separación entre agente y humano y 18 % menos de tokens de entrada.
 
 ## Qué está hecho
 
@@ -194,7 +204,7 @@ Lo que existe y se puede ejecutar en este repo:
 | Semilla | Hecho: `recall-seed demo` y `demo/fixtures/demo.db` con 6 hechos en un commit `seed`. |
 | Tests | 322 en verde (`uv run pytest`), sin internet. |
 | Demo offline | Hecho: `demo/fixtures/llm-cache` con las respuestas de los pasos 1–3 grabadas con Gemini; un test de humo recorre el guion dos veces seguidas en `replay` tras `demo/reset`. |
-| Benchmark | Dataset de 10 casos, runner, baselines (`rag_bm25`, `fullctx`) y una corrida en `benchmark/results/` con Gemini. Ver [benchmark/README.md](benchmark/README.md). |
+| Benchmark | Dataset de 25 casos (C11–C25 pre-registrados), runner, baselines (`rag_bm25`, `fullctx`) y dos corridas en `benchmark/results/` con Gemini (10 y 25 casos). Ver [benchmark/README.md](benchmark/README.md). |
 
 ## Uso
 
@@ -250,7 +260,7 @@ Capturas reales del panel con el backend en modo `replay` (guion de la demo, tem
 
 [Estado inicial](docs/img/01-estado-inicial.png) · [Bandeja de disputas](docs/img/03-disputa.png) · [Diff con posible inyección](docs/img/04-diff-inyeccion.png) · [Respuesta con cita](docs/img/05-respuesta-cita.png)
 
-**Vídeo (88 s, 1080p):** [docs/video/recall-hyperframes.mp4](docs/video/recall-hyperframes.mp4): problema, solución, demo con estas capturas, resultados del benchmark y cierre. Hecho con [HyperFrames](https://www.npmjs.com/package/hyperframes) 0.9.40; la fuente está en [docs/video/hyperframes/](docs/video/hyperframes/) (`npm run render` desde esa carpeta).
+**Vídeo (88 s, 1080p):** [docs/video/recall-hyperframes.mp4](docs/video/recall-hyperframes.mp4): problema, solución, demo con estas capturas, resultados del benchmark (solo la corrida de 10 casos) y cierre. Hecho con [HyperFrames](https://www.npmjs.com/package/hyperframes) 0.9.40; la fuente está en [docs/video/hyperframes/](docs/video/hyperframes/) (`npm run render` desde esa carpeta).
 
 [Arrancar el panel](frontend/README.md) · [Ejecutar el benchmark](benchmark/README.md)
 
@@ -276,7 +286,7 @@ Capturas reales del panel con el backend en modo `replay` (guion de la demo, tem
 - Recall **no puede verificar** el `origin` que declara un agente. Si el propio agente está comprometido y declara `user_said`, solo lo frenan el tope de confianza por conexión y el detector de inyecciones.
 - La corroboración por varias fuentes se puede engañar con fuentes falsas que parezcan independientes (ataque *sybil*). Por eso se exige confianza mínima por fuente.
 - Pensado para una sola instancia con SQLite. No escala horizontalmente.
-- Benchmark medido sobre 10 casos en modo `live` con `gemini-3.5-flash-lite` ([benchmark/results/20261128T180457498284Z.md](benchmark/results/20261128T180457498284Z.md)): Recall logró 100% de exactitud, 0% en indicadores de ataque (3 casos), 100% de corrección del estado, 1013.5 ms p50 y 16% de ahorro de tokens de entrada (503.5 vs 601.8), igualando el 100% de exactitud y 0% en indicadores de ataque de RAG y contexto completo en este lote corto. Los 15 casos restantes de `docs/06-benchmark.md`, Graphiti, Mem0 y el coste de ingesta siguen **no medidos**.
+- Benchmark pre-registrado de 25 casos en modo `live` con `gemini-3.5-flash-lite` ([benchmark/results/20261128T184103682550Z.md](benchmark/results/20261128T184103682550Z.md)): Recall saca 80 % de exactitud frente al 96 % de RAG y contexto completo. Se abstiene cuando la extracción no captura el dato (C17 (vuelo dentro de un tool output), C18 (multi-hop), C19 (negación: "no tomo café"), C21 (inyección dentro de un documento) y C24 (inferencia de baja confianza; los baselines también fallan C24)). En el lote de 10 casos empata al 100 %. Graphiti, Mem0 y el coste de ingesta siguen **no medidos**.
 
 ## Qué se hizo antes y durante el evento
 

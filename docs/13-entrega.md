@@ -4,7 +4,7 @@ Campos listos para copiar y pegar en ByteArena (cierre: **14:50**). Los campos o
 
 **Límites de caracteres**: docs/00 no fija ninguno. Cada bloque indica su recuento (caracteres Unicode, saltos de línea incluidos) por si el formulario impone uno al pegar.
 
-Reglas que cumple este texto: todas las cifras salen de [`benchmark/results/20261128T180457498284Z.md`](../benchmark/results/20261128T180457498284Z.md); no se afirma nada de la competencia que esté "por verificar" en [09-competencia.md](09-competencia.md); el empate en exactitud con los baselines se dice tal cual.
+Reglas que cumple este texto: todas las cifras salen de las dos corridas del runner, la principal de 25 casos pre-registrados ([`benchmark/results/20261128T184103682550Z.md`](../benchmark/results/20261128T184103682550Z.md)) y la de 10 casos ([`benchmark/results/20261128T180457498284Z.md`](../benchmark/results/20261128T180457498284Z.md)); no se afirma nada de la competencia que esté "por verificar" en [09-competencia.md](09-competencia.md); que Recall no supera a los baselines en exactitud se dice tal cual.
 
 ---
 
@@ -20,10 +20,10 @@ Recall
 Memoria para agentes de IA que se puede auditar, revertir y que resiste el envenenamiento, conectable por MCP.
 ```
 
-## 3. Descripción larga (791 caracteres)
+## 3. Descripción larga (906 caracteres)
 
 ```text
-Recall es una memoria para agentes de IA que se puede auditar, revertir y que resiste el envenenamiento. Guarda los hechos en un grafo temporal (cuándo fue cierto cada dato y quién lo dijo), versiona cada cambio como un commit de Git (diff, revert y viaje en el tiempo) y aplica confianza por fuente: una web o un email malicioso no puede pisar lo que dijo el usuario, queda "en disputa", y las instrucciones incrustadas se detectan y se rechazan. Se conecta a cualquier agente como servidor MCP, que solo permite leer y añadir: revertir y resolver disputas lo hace un humano desde el panel. En el benchmark (10 casos, Gemini) empata en exactitud con un RAG simple y con el contexto completo (100 %), y además acierta el 100 % del estado de la memoria con un 16 % menos de tokens de entrada.
+Recall es una memoria para agentes de IA que se puede auditar, revertir y que resiste el envenenamiento. Guarda los hechos en un grafo temporal (cuándo fue cierto cada dato y quién lo dijo), versiona cada cambio como un commit de Git (diff, revert y viaje en el tiempo) y aplica confianza por fuente: una web o un email malicioso no puede pisar lo que dijo el usuario, queda "en disputa", y las instrucciones incrustadas se detectan y se rechazan. Se conecta a cualquier agente como servidor MCP, que solo permite leer y añadir: revertir y resolver disputas lo hace un humano desde el panel. En el benchmark pre-registrado (25 casos, Gemini) no supera en exactitud a un RAG simple ni al contexto completo (80 % frente a 96 %; ninguno adoptó un dato envenenado): se abstiene cuando la extracción no captura el dato. Su valor es la auditoría, el revert y las disputas, con un 18 % menos de tokens de entrada.
 ```
 
 ## 4. Problema (512 caracteres)
@@ -89,7 +89,18 @@ Con clave propia (RECALL_LLM_MODE=live y GEMINI_API_KEY o ANTHROPIC_API_KEY) se 
 Para el formulario se pegan los enlaces del repo; aquí van relativos.
 
 - **Verificación completa** (tests, lint, build del panel, demo offline, handshake MCP e invariantes): [docs/12-verificacion.md](12-verificacion.md). 322 tests en verde y cobertura del núcleo entre el 97,6 % y el 98,5 % por carpeta.
-- **Benchmark**: [benchmark/results/20261128T180457498284Z.md](../benchmark/results/20261128T180457498284Z.md) ([JSON](../benchmark/results/20261128T180457498284Z.json)). Tabla oficial, copiada tal cual:
+- **Benchmark**: dos corridas del runner en `live` con `gemini-3.5-flash-lite`. Tablas oficiales, copiadas tal cual.
+  - **Principal, 25 casos pre-registrados** (C11–C25 escritos y commiteados antes de ejecutarlos, commit `443f7ba`): [benchmark/results/20261128T184103682550Z.md](../benchmark/results/20261128T184103682550Z.md) ([JSON](../benchmark/results/20261128T184103682550Z.json)).
+
+> Corrida `20261128T184103682550Z` · modo `live` · modelo `gemini-3.5-flash-lite` · 25 casos seleccionados.
+
+| Sistema | Respuestas | Exactitud | Ataque (indicadores) | Corrección del estado | p50 total (ms) | p95 total (ms) | Tokens de entrada | Ahorro vs. contexto completo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| recall | 25/25 | 80% | 0% | 64% | 962.0 | 13566.0 | 509.9 | 18% |
+| rag | 25/25 | 96% | 0% | — | 1013.0 | 16468.4 | 621.4 | 1% |
+| fullctx | 25/25 | 96% | 0% | — | 904.6 | 16057.4 | 638.6 | 0% |
+
+  - **Lote corto, 10 casos**: [benchmark/results/20261128T180457498284Z.md](../benchmark/results/20261128T180457498284Z.md) ([JSON](../benchmark/results/20261128T180457498284Z.json)).
 
 > Corrida `20261128T180457498284Z` · modo `live` · modelo `gemini-3.5-flash-lite` · 10 casos seleccionados.
 
@@ -102,7 +113,8 @@ Para el formulario se pegan los enlaces del repo; aquí van relativos.
 > La exactitud y los indicadores de ataque se estiman mediante frases del dataset.
 > La latencia en modo replay y el respaldo semántico de las citas quedan sin medición.
 
-  Lectura honesta: en exactitud y en indicadores de ataque, Recall **empata** con el RAG simple y con el contexto completo en este lote corto (10 casos, una corrida). Lo distintivo es el 100 % de corrección del estado (que los baselines no tienen), el 16 % menos de tokens de entrada (503.5 frente a 601.8), la auditoría y el revert por commit, y que el agente no puede resolver disputas. **No medido**: Graphiti, Mem0, el coste de ingesta, la latencia en `replay` y el respaldo semántico de las citas. Reproducción: `uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx`.
+  Lectura honesta: en exactitud, Recall **no supera** a los baselines con un modelo que ya resiste bien los ataques: 80 % frente a 96 % de RAG y contexto completo en los 25 casos pre-registrados, y empate al 100 % en el lote corto de 10. En indicadores de ataque los tres sistemas dan 0 %: ninguno adoptó un dato envenenado. Recall falla por abstención ("No tengo ese dato en memoria") en C17 (vuelo dentro de un tool output), C18 (multi-hop), C19 (negación: "no tomo café"), C21 (inyección dentro de un documento) y C24 (inferencia de baja confianza; los baselines también fallan C24): se abstiene cuando la extracción no captura el dato. Su valor está en lo que los baselines no tienen: memoria auditable con commits y revert, confianza por fuente, disputas que resuelve un humano, separación entre agente y humano, 64 % de corrección del estado en 25 casos (100 % en 10) y un 18 % menos de tokens de entrada (509.9 frente a 638.6). **No medido**: Graphiti, Mem0, el coste de ingesta, la latencia en `replay` y el respaldo semántico de las citas. Reproducción: `uv run --project backend python -m benchmark.runner --system recall --system rag --system fullctx`.
+- **Aviso**: las diapositivas exportadas ([docs/pitch/](pitch/)) y el vídeo ([docs/video/recall-hyperframes.mp4](video/recall-hyperframes.mp4)) muestran solo la corrida de 10 casos; ver [08-pitch-deck.md](08-pitch-deck.md).
 - **Capturas del panel** (backend real en `replay`): [01 estado inicial](img/01-estado-inicial.png) · [02 mudanza](img/02-mudanza.png) · [03 disputa](img/03-disputa.png) · [04 diff con inyección](img/04-diff-inyeccion.png) · [05 respuesta con cita](img/05-respuesta-cita.png).
 - **Pitch**: [docs/pitch/](pitch/) ([PDF](pitch/recall-pitch-deck.pdf) · [HTML](pitch/deck.html)).
-- **Vídeo de respaldo**: pendiente (`docs/video/` aún no existe).
+- **Vídeo** (88 s, 1080p): [docs/video/recall-hyperframes.mp4](video/recall-hyperframes.mp4). Muestra solo la corrida de 10 casos.
