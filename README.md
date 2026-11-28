@@ -232,11 +232,13 @@ Recall/
 
 ## Panel de Recall
 
-Vista de la mudanza y el diff del commit con datos simulados.
+Capturas reales del panel con el backend en modo `replay` (guion de la demo, tema oscuro).
 
-![Grafo y diff del panel de Recall](docs/img/panel-recall.png)
+![Grafo y diff del panel tras la mudanza: Medellín reemplazado por Bogotá](docs/img/02-mudanza.png)
 
-[Ver la bandeja de disputas](docs/img/disputa-recall.png) · [Arrancar el panel](frontend/README.md) · [Ejecutar el benchmark](benchmark/README.md)
+[Estado inicial](docs/img/01-estado-inicial.png) · [Bandeja de disputas](docs/img/03-disputa.png) · [Diff con posible inyección](docs/img/04-diff-inyeccion.png) · [Respuesta con cita](docs/img/05-respuesta-cita.png)
+
+[Arrancar el panel](frontend/README.md) · [Ejecutar el benchmark](benchmark/README.md)
 
 
 ## Documentación
