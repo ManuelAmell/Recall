@@ -3,9 +3,10 @@
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[4]
 BACKEND_DIR: Path = REPO_ROOT / "backend"
@@ -18,6 +19,9 @@ DEFAULT_MODEL_FAST = "claude-haiku-5-5"
 # RECALL_GEMINI_MODEL_MAIN a gemini-3.8-flash.
 DEFAULT_GEMINI_MODEL_MAIN = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_MODEL_FAST = "gemini-3.5-flash-lite"
+# Esperas por defecto tras un 429 de Gemini: cortas, porque el reintento ocurre dentro del
+# lock de escritura de `remember` y una petición del panel se quedaría esperando.
+DEFAULT_GEMINI_RATE_LIMIT_DELAYS: tuple[float, ...] = (5.0, 10.0)
 
 
 class LLMProvider(StrEnum):
@@ -63,6 +67,12 @@ class Settings(BaseSettings):
     # Gemini 3 razona en "high" por defecto (decenas de segundos); "low" basta para
     # clasificar y extraer. Vacío = no se envía thinkingConfig.
     gemini_thinking_level: str | None = Field(default="low", alias="RECALL_GEMINI_THINKING_LEVEL")
+    # Esperas tras un 429 de Gemini (cuota por minuto), separadas por comas. Cada valor es
+    # un reintento. Los reintentos ocurren dentro del lock de escritura de `remember`, así
+    # que en la demo interesa que sean cortos; un benchmark puede subirlos.
+    gemini_rate_limit_delays: Annotated[tuple[float, ...], NoDecode] = Field(
+        default=DEFAULT_GEMINI_RATE_LIMIT_DELAYS, alias="RECALL_GEMINI_RATE_LIMIT_DELAYS"
+    )
     replay_dir: Path = Field(default=DEFAULT_REPLAY_DIR, alias="RECALL_REPLAY_DIR")
     llm_effort: str = Field(default="medium", alias="RECALL_LLM_EFFORT")
     max_tokens: int = Field(default=8000, alias="RECALL_LLM_MAX_TOKENS")
@@ -84,6 +94,27 @@ class Settings(BaseSettings):
         if value.is_absolute():
             return value
         return (BACKEND_DIR / value).resolve()
+
+    @field_validator("gemini_rate_limit_delays", mode="before")
+    @classmethod
+    def _parse_delays(cls, value: object) -> object:
+        """`"5,10"` → `(5.0, 10.0)`; vacío → `()` (no reintentar el 429)."""
+        if isinstance(value, str):
+            parts = [part.strip() for part in value.split(",") if part.strip()]
+            try:
+                delays = tuple(float(part) for part in parts)
+            except ValueError as exc:
+                raise ValueError(
+                    "RECALL_GEMINI_RATE_LIMIT_DELAYS debe ser una lista de segundos separada "
+                    f"por comas (p. ej. '5,10'); recibido: {value!r}"
+                ) from exc
+            if any(delay < 0 for delay in delays):
+                raise ValueError(
+                    "RECALL_GEMINI_RATE_LIMIT_DELAYS no admite valores negativos: "
+                    f"recibido {value!r}"
+                )
+            return delays
+        return value
 
 
 @lru_cache(maxsize=1)

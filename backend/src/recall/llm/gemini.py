@@ -10,14 +10,13 @@ from pydantic import BaseModel
 from recall.llm.errors import LLMOutputError, LLMUnavailableError
 
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
-# Saturación momentánea del modelo ("high demand"): se reintenta con espera.
-# El 429 (cuota por minuto) también se reintenta con más paciencia; en el plan gratuito
-# puede ser cuota diaria, en cuyo caso los reintentos agotan la espera y se informa el
-# estado simbólico de Google.
+# Saturación momentánea del modelo ("high demand"): se reintenta con espera fija.
+# El 429 (cuota) usa las esperas que recibe `generate_json` (configurables con
+# RECALL_GEMINI_RATE_LIMIT_DELAYS): si es cuota diaria, los reintentos se agotan y se
+# informa el estado simbólico de Google.
 _RETRY_STATUS = frozenset({500, 503})
 _RATE_LIMIT_STATUS = frozenset({429})
 RETRY_DELAYS: tuple[float, ...] = (2.0, 5.0)
-RATE_LIMIT_DELAYS: tuple[float, ...] = (15.0, 30.0, 60.0)
 
 
 def generate_json(
@@ -29,9 +28,15 @@ def generate_json(
     schema: type[BaseModel],
     max_tokens: int,
     thinking_level: str | None = None,
+    rate_limit_delays: tuple[float, ...] = (),
     sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[str, str, int, int]:
-    """Envía el mismo prompt del gateway y devuelve texto y uso del modelo."""
+    """Envía el mismo prompt del gateway y devuelve texto y uso del modelo.
+
+    `rate_limit_delays` son las esperas tras un 429 (una por reintento). El llamador las
+    toma de `RECALL_GEMINI_RATE_LIMIT_DELAYS`: los reintentos ocurren dentro del lock de
+    escritura de `remember`, así que por defecto son cortas.
+    """
     request: dict[str, Any] = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [
@@ -54,7 +59,7 @@ def generate_json(
     response = _post(url, api_key, request, model)
     for statuses, delays in (
         (_RETRY_STATUS, RETRY_DELAYS),
-        (_RATE_LIMIT_STATUS, RATE_LIMIT_DELAYS),
+        (_RATE_LIMIT_STATUS, rate_limit_delays),
     ):
         for delay in delays:
             if response.status_code not in statuses:

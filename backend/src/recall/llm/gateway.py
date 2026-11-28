@@ -163,6 +163,7 @@ class LLMGateway:
                     schema=schema,
                     max_tokens=self._settings.max_tokens,
                     thinking_level=self._settings.gemini_thinking_level,
+                    rate_limit_delays=self._settings.gemini_rate_limit_delays,
                 )
             else:
                 text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
