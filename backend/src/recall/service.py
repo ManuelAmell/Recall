@@ -16,6 +16,7 @@ import sqlite3
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
@@ -29,11 +30,18 @@ from recall.domain.models import (
     Episode,
     Fact,
     FactSource,
+    FactStatus,
     Origin,
     Source,
 )
 from recall.domain.policy import MCP_MAX_TRUST_DEFAULT, effective_trust
 from recall.llm.gateway import LLMGateway
+from recall.panel import demo as panel_demo
+from recall.panel import disputes as panel_disputes
+from recall.panel.events import Events, events_since
+from recall.panel.graph import Graph, build_graph
+from recall.panel.metrics import BENCHMARK_RESULTS_DIR, Metrics
+from recall.panel.metrics import metrics as panel_metrics
 from recall.store import commits as commit_store
 from recall.store import entities as entity_store
 from recall.store import episodes as episode_store
@@ -307,6 +315,80 @@ class RecallService:
         if found is None:
             raise NotFoundError(f"commit no encontrado: {commit_id}", {"commit_id": commit_id})
         return found
+
+    # --- panel (N5): delegan en `recall.panel` ---
+
+    def graph(
+        self,
+        as_of_commit: str | None = None,
+        valid_at: str | None = None,
+        include: Iterable[FactStatus] = (),
+    ) -> Graph:
+        """Grafo del panel (ver `panel.graph.build_graph`)."""
+        return build_graph(self.conn, as_of_commit=as_of_commit, valid_at=valid_at, include=include)
+
+    def list_disputes(self) -> list[panel_disputes.DisputeFacts]:
+        """Hechos en disputa con el hecho confiable con el que compiten (solo lectura)."""
+        return panel_disputes.list_disputes(self.conn)
+
+    def resolve_dispute(
+        self,
+        fact_id: str,
+        action: panel_disputes.ResolveAction,
+        note: str | None = None,
+        author: str = AUTHOR_PANEL,
+    ) -> tuple[Commit, list[CommitOp]]:
+        """Resuelve una disputa con un commit `resolve`. Solo humano: no exponer por MCP."""
+        with self._write_lock:
+            resolved = panel_disputes.resolve_dispute(self.conn, fact_id, action, note, author)
+        return resolved, commit_store.ops_for_commit(self.conn, resolved.id)
+
+    def set_source_trust(self, source_id: str, trust: float) -> Source:
+        """Cambia la confianza de una fuente. Solo humano: no exponer por MCP.
+
+        No crea commit: el versionado (commits y commit_ops) registra el ciclo de vida de
+        los hechos, y `trust` es un atributo de la fuente. El cambio no reescribe la
+        `confidence` de hechos ya decididos (eso solo ocurre vía commit); afecta a las
+        decisiones de ingestas y ciclos de sueño posteriores.
+        """
+        with self._write_lock, transaction(self.conn):
+            return source_store.update_trust(self.conn, source_id, trust)
+
+    def events(self, since: str | None = None) -> Events:
+        """Commits posteriores a `since` (o los últimos 20) y HEAD, para el polling."""
+        return events_since(self.conn, since)
+
+    def metrics(self, results_dir: Path = BENCHMARK_RESULTS_DIR) -> Metrics:
+        """Agregados de `query_log` y último resultado del benchmark."""
+        return panel_metrics(self.conn, results_dir)
+
+    def demo_reset(self, demo_db: Path = panel_demo.DEMO_DB_PATH) -> Commit | None:
+        """Restaura `demo_db` sobre la BD; si no existe, la vacía y ejecuta el seed.
+
+        Solo humano: no exponer por MCP. Devuelve el HEAD resultante.
+        """
+        with self._write_lock:
+            if not panel_demo.restore_fixture(self.conn, demo_db):
+                panel_demo.restore_empty(self.conn)
+                self._run_demo_seed()
+        return self.head()
+
+    def _run_demo_seed(self) -> None:
+        from recall.seed import main as seed_main  # import diferido: seed importa este módulo
+
+        db_file = panel_demo.database_file(self.conn)
+        if db_file is None:
+            create_commit(
+                self.conn,
+                kind=CommitKind.SEED,
+                message="seed: demo",
+                author="system:seed",
+                changes=[],
+            )
+            return
+        exit_code = seed_main(["demo", "--db", db_file])
+        if exit_code != 0:
+            raise RuntimeError(f"recall-seed demo terminó con código {exit_code}")
 
 
 def _parse_origin(origin: Origin | str) -> Origin:
