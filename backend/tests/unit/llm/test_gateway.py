@@ -237,10 +237,10 @@ def test_gemini_record_and_replay(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
         RECALL_REPLAY_DIR=tmp_path,
         _env_file=None,
     )
-    assert settings.model_main == "gemini-3.8-flash"
+    assert LLMGateway(settings).model_main == "gemini-3.5-flash-lite"
 
     def post(url: str, **kwargs: Any) -> httpx.Response:
-        assert url.endswith("/gemini-3.8-flash:generateContent")
+        assert url.endswith("/gemini-3.5-flash-lite:generateContent")
         assert kwargs["headers"] == {"x-goog-api-key": "test-gemini-key"}
         assert kwargs["json"]["generationConfig"]["responseJsonSchema"] == (
             ExtractionResult.model_json_schema()

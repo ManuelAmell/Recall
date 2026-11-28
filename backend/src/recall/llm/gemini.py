@@ -1,5 +1,7 @@
 """Transporte REST de Gemini para respuestas JSON del gateway."""
 
+import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -8,6 +10,10 @@ from pydantic import BaseModel
 from recall.llm.errors import LLMOutputError, LLMUnavailableError
 
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
+# Saturación momentánea del modelo ("high demand"): se reintenta con espera.
+# El 429 no se reintenta: en el plan gratuito suele ser la cuota diaria.
+_RETRY_STATUS = frozenset({500, 503})
+RETRY_DELAYS: tuple[float, ...] = (2.0, 5.0)
 
 
 def generate_json(
@@ -18,6 +24,8 @@ def generate_json(
     messages: list[dict[str, str]],
     schema: type[BaseModel],
     max_tokens: int,
+    thinking_level: str | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[str, str, int, int]:
     """Envía el mismo prompt del gateway y devuelve texto y uso del modelo."""
     request: dict[str, Any] = {
@@ -35,29 +43,25 @@ def generate_json(
             "responseJsonSchema": schema.model_json_schema(),
         },
     }
+    if thinking_level:
+        request["generationConfig"]["thinkingConfig"] = {"thinkingLevel": thinking_level}
     model_id = model.removeprefix("models/")
+    url = f"{_ENDPOINT}/{model_id}:generateContent"
+    response = _post(url, api_key, request, model)
+    for delay in RETRY_DELAYS:
+        if response.status_code not in _RETRY_STATUS:
+            break
+        sleep(delay)
+        response = _post(url, api_key, request, model)
     try:
-        response = httpx.post(
-            f"{_ENDPOINT}/{model_id}:generateContent",
-            headers={"x-goog-api-key": api_key},
-            json=request,
-            timeout=60.0,
-        )
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
+        reason = _google_status(exc.response)
         raise LLMUnavailableError(
-            f"La API de Gemini devolvió HTTP {status}",
-            {"status_code": status, "model": model},
-        ) from None
-    except httpx.TimeoutException:
-        raise LLMUnavailableError(
-            "La API de Gemini agotó el tiempo de espera", {"model": model}
-        ) from None
-    except httpx.RequestError:
-        raise LLMUnavailableError(
-            "No hay conexión con la API de Gemini", {"model": model}
-        ) from None
+            f"La API de Gemini devolvió HTTP {status} ({reason})",
+            {"status_code": status, "model": model, "reason": reason},
+        ) from exc
 
     try:
         body = response.json()
@@ -78,3 +82,25 @@ def generate_json(
         usage.get("promptTokenCount", 0),
         usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0),
     )
+
+
+def _post(url: str, api_key: str, request: dict[str, Any], model: str) -> httpx.Response:
+    try:
+        return httpx.post(url, headers={"x-goog-api-key": api_key}, json=request, timeout=60.0)
+    except httpx.TimeoutException as exc:
+        raise LLMUnavailableError(
+            "La API de Gemini agotó el tiempo de espera", {"model": model}
+        ) from exc
+    except httpx.RequestError as exc:
+        raise LLMUnavailableError(
+            f"No hay conexión con la API de Gemini ({type(exc).__name__})", {"model": model}
+        ) from exc
+
+
+def _google_status(response: httpx.Response) -> str:
+    """Solo el código simbólico de Google (p. ej. RESOURCE_EXHAUSTED), nunca el cuerpo."""
+    try:
+        status = response.json().get("error", {}).get("status")
+    except (AttributeError, ValueError):
+        return "sin detalle"
+    return status if isinstance(status, str) and status.isupper() else "sin detalle"

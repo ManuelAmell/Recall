@@ -13,7 +13,11 @@ DEFAULT_REPLAY_DIR: Path = REPO_ROOT / "demo" / "fixtures" / "llm-cache"
 
 DEFAULT_MODEL_MAIN = "claude-sonnet-5-5"
 DEFAULT_MODEL_FAST = "claude-haiku-5-5"
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+# Gemini: flash-lite porque en el plan gratuito gemini-3.8-flash solo admite 20 peticiones
+# al día (no da para grabar el guion) y los Pro tienen cuota 0. Con plan de pago, sube
+# RECALL_GEMINI_MODEL_MAIN a gemini-3.8-flash.
+DEFAULT_GEMINI_MODEL_MAIN = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_MODEL_FAST = "gemini-3.5-flash-lite"
 
 
 class LLMProvider(StrEnum):
@@ -46,32 +50,29 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(default=None, alias="GEMINI_API_KEY")
     llm_provider: LLMProvider = Field(default=LLMProvider.ANTHROPIC, alias="RECALL_LLM_PROVIDER")
     llm_mode: LLMMode = Field(default=LLMMode.LIVE, alias="RECALL_LLM_MODE")
-    model_main: str = Field(
-        default_factory=lambda data: (
-            DEFAULT_GEMINI_MODEL
-            if data["llm_provider"] == LLMProvider.GEMINI
-            else DEFAULT_MODEL_MAIN
-        ),
-        alias="RECALL_MODEL_MAIN",
+    # RECALL_MODEL_* solo aplican a Anthropic; Gemini tiene los suyos para que una `.env`
+    # con nombres `claude-*` no se envíe a Google al cambiar de proveedor.
+    model_main: str = Field(default=DEFAULT_MODEL_MAIN, alias="RECALL_MODEL_MAIN")
+    model_fast: str = Field(default=DEFAULT_MODEL_FAST, alias="RECALL_MODEL_FAST")
+    gemini_model_main: str = Field(
+        default=DEFAULT_GEMINI_MODEL_MAIN, alias="RECALL_GEMINI_MODEL_MAIN"
     )
-    model_fast: str = Field(
-        default_factory=lambda data: (
-            DEFAULT_GEMINI_MODEL
-            if data["llm_provider"] == LLMProvider.GEMINI
-            else DEFAULT_MODEL_FAST
-        ),
-        alias="RECALL_MODEL_FAST",
+    gemini_model_fast: str = Field(
+        default=DEFAULT_GEMINI_MODEL_FAST, alias="RECALL_GEMINI_MODEL_FAST"
     )
+    # Gemini 3 razona en "high" por defecto (decenas de segundos); "low" basta para
+    # clasificar y extraer. Vacío = no se envía thinkingConfig.
+    gemini_thinking_level: str | None = Field(default="low", alias="RECALL_GEMINI_THINKING_LEVEL")
     replay_dir: Path = Field(default=DEFAULT_REPLAY_DIR, alias="RECALL_REPLAY_DIR")
     llm_effort: str = Field(default="medium", alias="RECALL_LLM_EFFORT")
     max_tokens: int = Field(default=8000, alias="RECALL_LLM_MAX_TOKENS")
     ollama_url: str = Field(default="http://localhost:11434", alias="RECALL_OLLAMA_URL")
     ollama_model: str = Field(default="llama3.1:8b", alias="RECALL_OLLAMA_MODEL")
 
-    @field_validator("anthropic_api_key", "gemini_api_key", mode="before")
+    @field_validator("anthropic_api_key", "gemini_api_key", "gemini_thinking_level", mode="before")
     @classmethod
     def _empty_key_is_none(cls, value: object) -> object:
-        """Una clave vacía en `.env` equivale a no tener clave."""
+        """Un valor vacío en `.env` equivale a no tenerlo."""
         if isinstance(value, str) and not value.strip():
             return None
         return value

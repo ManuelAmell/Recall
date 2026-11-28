@@ -86,11 +86,15 @@ class LLMGateway:
     @property
     def model_main(self) -> str:
         """Modelo principal (extracción, contradicciones, respuesta, juez)."""
+        if self._settings.llm_provider is LLMProvider.GEMINI:
+            return self._settings.gemini_model_main
         return self._settings.model_main
 
     @property
     def model_fast(self) -> str:
         """Modelo rápido (resúmenes del ciclo de sueño)."""
+        if self._settings.llm_provider is LLMProvider.GEMINI:
+            return self._settings.gemini_model_fast
         return self._settings.model_fast
 
     def default_model(self, prompt_name: str) -> str:
@@ -157,6 +161,7 @@ class LLMGateway:
                     messages=messages,
                     schema=schema,
                     max_tokens=self._settings.max_tokens,
+                    thinking_level=self._settings.gemini_thinking_level,
                 )
             else:
                 text, used_model, tokens_in, tokens_out = self._send(system, messages, model)
