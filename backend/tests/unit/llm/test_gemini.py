@@ -81,15 +81,27 @@ def test_overloaded_model_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     assert waits == [2.0]
 
 
-def test_quota_is_not_retried_and_reports_google_status(monkeypatch: pytest.MonkeyPatch) -> None:
-    script = _Script(lambda u: _status(u, 429, "RESOURCE_EXHAUSTED"))
+def test_quota_is_retried_then_reports_google_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    script = _Script(*([lambda u: _status(u, 429, "RESOURCE_EXHAUSTED")] * 4))
     monkeypatch.setattr(httpx, "post", script)
     with pytest.raises(LLMUnavailableError) as info:
-        _call()
-    assert len(script.calls) == 1
+        _call(waits=waits)
+    assert len(script.calls) == 4
+    assert waits == [15.0, 30.0, 60.0]
     assert "RESOURCE_EXHAUSTED" in info.value.message
     assert "detalle-privado" not in str(info.value)
     assert isinstance(info.value.__cause__, httpx.HTTPStatusError)
+
+
+def test_quota_is_retried_until_success(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    script = _Script(lambda u: _status(u, 429, "RESOURCE_EXHAUSTED"), _ok)
+    monkeypatch.setattr(httpx, "post", script)
+    text, *_ = _call(waits=waits)
+    assert text == '{"a": 1}'
+    assert waits == [15.0]
+    assert len(script.calls) == 2
 
 
 def test_retries_exhausted_raise_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:

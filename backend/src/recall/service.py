@@ -21,7 +21,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from recall.domain.errors import NotFoundError, ValidationError
-from recall.domain.ids import new_id, utc_now_iso
+from recall.domain.ids import new_id, reset_deterministic_ids, utc_now_iso
 from recall.domain.models import (
     Commit,
     CommitKind,
@@ -381,6 +381,7 @@ class RecallService:
         Solo humano: no exponer por MCP. Devuelve el HEAD resultante.
         """
         with self._write_lock:
+            reset_deterministic_ids()
             if not panel_demo.restore_fixture(self.conn, demo_db):
                 panel_demo.restore_empty(self.conn)
                 self._run_demo_seed()

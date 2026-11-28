@@ -79,6 +79,11 @@ def classify_deterministic(
             conflicts.append(cand)
         else:
             ambiguous.append(cand)
+    if new.is_correction and candidates:
+        # Una corrección ("en realidad", "me equivoqué") contradice el valor vigente del
+        # mismo sujeto/predicado aunque el predicado sea `many` (p. ej. la web que dice que
+        # la alergia "real" es otra). Se resuelve aquí, sin depender del LLM.
+        return _Partial(duplicate_of=None, conflicts=tuple(candidates), ambiguous=())
     return _Partial(duplicate_of=None, conflicts=tuple(conflicts), ambiguous=tuple(ambiguous))
 
 

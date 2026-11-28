@@ -11,9 +11,13 @@ from recall.llm.errors import LLMOutputError, LLMUnavailableError
 
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
 # Saturación momentánea del modelo ("high demand"): se reintenta con espera.
-# El 429 no se reintenta: en el plan gratuito suele ser la cuota diaria.
+# El 429 (cuota por minuto) también se reintenta con más paciencia; en el plan gratuito
+# puede ser cuota diaria, en cuyo caso los reintentos agotan la espera y se informa el
+# estado simbólico de Google.
 _RETRY_STATUS = frozenset({500, 503})
+_RATE_LIMIT_STATUS = frozenset({429})
 RETRY_DELAYS: tuple[float, ...] = (2.0, 5.0)
+RATE_LIMIT_DELAYS: tuple[float, ...] = (15.0, 30.0, 60.0)
 
 
 def generate_json(
@@ -48,11 +52,15 @@ def generate_json(
     model_id = model.removeprefix("models/")
     url = f"{_ENDPOINT}/{model_id}:generateContent"
     response = _post(url, api_key, request, model)
-    for delay in RETRY_DELAYS:
-        if response.status_code not in _RETRY_STATUS:
-            break
-        sleep(delay)
-        response = _post(url, api_key, request, model)
+    for statuses, delays in (
+        (_RETRY_STATUS, RETRY_DELAYS),
+        (_RATE_LIMIT_STATUS, RATE_LIMIT_DELAYS),
+    ):
+        for delay in delays:
+            if response.status_code not in statuses:
+                break
+            sleep(delay)
+            response = _post(url, api_key, request, model)
     try:
         response.raise_for_status()
     except httpx.HTTPStatusError as exc:
