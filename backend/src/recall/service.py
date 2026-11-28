@@ -176,6 +176,7 @@ class RecallService:
                     source_uri,
                     source_label or _DEFAULT_LABELS[origin_enum],
                     trust,
+                    via_mcp=via_mcp,
                 )
                 effective = _source_trust_for_decision(source, trust, via_mcp, self._mcp_max_trust)
                 if effective != source.trust:

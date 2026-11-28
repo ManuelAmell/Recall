@@ -43,7 +43,7 @@ def test_migrate_is_idempotent(db: sqlite3.Connection) -> None:
     assert store_db.migrate(db) == []
     assert store_db.migrate(db) == []
     versions = db.execute("SELECT version FROM schema_version").fetchall()
-    assert [row["version"] for row in versions] == [1]
+    assert [row["version"] for row in versions] == [1, 2]
     assert db.execute("SELECT COUNT(*) FROM predicates").fetchone()[0] == 10
 
 
@@ -66,11 +66,32 @@ def test_file_db_uses_wal_and_creates_dir(tmp_path: Path) -> None:
     path = tmp_path / "nested" / "recall.db"
     conn = store_db.connect(path)
     try:
-        assert store_db.migrate(conn) == [1]
+        assert store_db.migrate(conn) == [1, 2]
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     finally:
         conn.close()
     assert path.exists()
+
+
+def test_via_mcp_migration_is_additive_and_keeps_rows(tmp_path: Path) -> None:
+    """002 añade `via_mcp` con DEFAULT 0 a una BD v1 sin tocar las fuentes existentes."""
+    path = tmp_path / "old.db"
+    conn = store_db.connect(path)
+    try:
+        conn.executescript(
+            "CREATE TABLE schema_version (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);"
+            "INSERT INTO schema_version VALUES (1, '2026-01-01T00:00:00Z');"
+            + store_db.MIGRATIONS_DIR.joinpath("001_init.sql").read_text(encoding="utf-8")
+        )
+        conn.execute(
+            "INSERT INTO sources (id, origin, uri, label, trust, created_at)"
+            " VALUES ('src_vieja', 'web', 'https://x.example', 'x', 0.4, '2026-01-01T00:00:00Z')"
+        )
+        assert store_db.migrate(conn) == [2]
+        row = conn.execute("SELECT via_mcp, trust FROM sources WHERE id = 'src_vieja'").fetchone()
+        assert (row["via_mcp"], row["trust"]) == (0, 0.4)
+    finally:
+        conn.close()
 
 
 def test_default_path_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
