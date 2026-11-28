@@ -177,6 +177,9 @@ class RecallService:
                     source_label or _DEFAULT_LABELS[origin_enum],
                     trust,
                 )
+                effective = _source_trust_for_decision(source, trust, via_mcp, self._mcp_max_trust)
+                if effective != source.trust:
+                    source = source.model_copy(update={"trust": effective})
                 episode = episode_store.insert(
                     self.conn,
                     Episode(
@@ -510,6 +513,20 @@ class RecallService:
             facts=self._facts_of_commit(new_commit.id),
             failure_reason=outcome.failure_reason,
         )
+
+
+def _source_trust_for_decision(
+    source: Source, trust: float, via_mcp: bool, mcp_max_trust: float
+) -> float:
+    """Trust con el que se decide en ESTA ingesta.
+
+    `get_or_create` devuelve una fuente existente con su trust original; si el episodio
+    llega por MCP, la confianza usada nunca puede superar el tope (`min(source.trust,
+    cap)`), aunque la fila se creara antes por REST (invariante 4).
+    """
+    if not via_mcp:
+        return trust
+    return min(source.trust, effective_trust(source.origin, via_mcp, mcp_max_trust))
 
 
 def _parse_origin(origin: Origin | str) -> Origin:
