@@ -1,10 +1,11 @@
 # Cómo trabajamos (3 h 20 min de desarrollo)
 
-## Ramas
-- `main` siempre arranca y siempre pasa los tests. Es lo que se enseña si todo lo demás falla.
-- Ramas cortas: `feat/<área>-<cosa>`, `fix/<cosa>` (p. ej. `feat/pipeline-contradictions`).
-- **Merge a `main` en cada sincronización** (11:30, 12:30, 13:40, 14:00). Una rama de más de 1 hora es un riesgo para la demo.
-- Antes del merge: `git pull --rebase origin main`, tests en verde y `npm run build` si tocaste el frontend.
+## Ramas (git flow)
+- `main`: solo versiones que se pueden enseñar. Siempre arranca y siempre pasa los tests. Recibe merges **solo desde `develop`** (o `hotfix/*`) en los hitos: 12:30 (hito 1), 14:00 (congelación) y la entrega.
+- `develop`: rama de integración. Todo el trabajo entra aquí.
+- `feature/<área>-<cosa>` sale de `develop` y vuelve a `develop` (p. ej. `feature/pipeline`, `feature/frontend-graph`). `hotfix/<cosa>` sale de `main` y vuelve a `main` y a `develop`.
+- **Merge de las features a `develop` en cada sincronización** (11:30, 12:30, 13:40, 14:00). Una rama de más de 1 hora es un riesgo para la demo.
+- Antes del merge: `git pull --rebase origin develop`, tests en verde y `npm run build` si tocaste el frontend. Merge con `--no-ff`.
 
 ## Commits
 Convencionales y en español: `feat: detección determinista de contradicciones`, `fix: revert con conflicto devolvía 500`, `test: casos C07-C10 de la política`.
