@@ -190,3 +190,20 @@ def test_seed_cli_creates_seed_commit(tmp_path: Path, capsys: pytest.CaptureFixt
     assert seed_main(["demo", "--db", db]) == 0
     commit_id = capsys.readouterr().out.strip()
     assert commit_id.startswith("cmt_")
+
+
+def test_post_episode_live_without_api_key_is_201_extraction_failed(
+    conn: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sin clave el gateway lanza `LLMUnavailableError` (no un 500): el episodio se guarda
+    y la respuesta lleva `failure_reason='extraction_failed'`."""
+    monkeypatch.setenv("RECALL_LLM_MODE", "live")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    get_settings.cache_clear()
+    with TestClient(create_app(conn=conn, settings=SETTINGS)) as client:
+        response = client.post("/api/episodes", json=EPISODE)
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["failure_reason"] == "extraction_failed"
+    assert body["facts"] == []
+    assert body["episode_id"].startswith("epi_")

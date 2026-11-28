@@ -125,6 +125,11 @@ class LLMGateway:
 
     def _get_client(self) -> MessagesClient:
         if self._client is None:
+            if not self._settings.anthropic_api_key:
+                raise LLMUnavailableError(
+                    "ANTHROPIC_API_KEY no configurada (o usa RECALL_LLM_MODE=replay)",
+                    {"mode": self.mode.value},
+                )
             try:
                 self._client = anthropic.Anthropic(api_key=self._settings.anthropic_api_key)
             except anthropic.AnthropicError as exc:
@@ -200,6 +205,11 @@ class LLMGateway:
             ) from exc
         except anthropic.AnthropicError as exc:
             raise LLMUnavailableError(f"Error del cliente de Anthropic: {exc}") from exc
+        except Exception as exc:  # el SDK también lanza TypeError/ValueError propios
+            raise LLMUnavailableError(
+                f"Fallo inesperado del cliente LLM ({type(exc).__name__}): {exc}",
+                {"model": model, "error_type": type(exc).__name__},
+            ) from exc
 
         if getattr(response, "stop_reason", None) == "refusal":
             raise LLMOutputError("El modelo rechazó la petición", {"model": model})
