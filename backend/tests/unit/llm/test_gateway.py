@@ -1,0 +1,202 @@
+"""Gateway LLM sin internet: replay con fixture, record con cliente fake y reintento."""
+
+import json
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import anthropic
+import httpx
+import pytest
+
+from recall.llm.config import LLMMode, Settings
+from recall.llm.errors import LLMOutputError, LLMUnavailableError, ReplayMissError
+from recall.llm.gateway import LLMGateway, cache_key, extract_json
+from recall.llm.prompts import load_prompt
+from recall.llm.schemas import ExtractionResult, SleepResult
+
+FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "llm" / "extract_facts_simple.json"
+
+
+@dataclass(frozen=True)
+class _Block:
+    text: str
+    type: str = "text"
+
+
+@dataclass(frozen=True)
+class _Usage:
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass(frozen=True)
+class _Response:
+    content: list[Any]
+    usage: _Usage
+    model: str
+    stop_reason: str = "end_turn"
+
+
+@dataclass
+class _FakeMessages:
+    replies: list[str]
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def create(self, **kwargs: Any) -> _Response:
+        self.calls.append(kwargs)
+        text = self.replies[len(self.calls) - 1]
+        thinking = _Block(text="", type="thinking")
+        return _Response([thinking, _Block(text)], _Usage(100, 20), kwargs["model"])
+
+
+@dataclass
+class _FakeClient:
+    messages: _FakeMessages
+
+
+def _settings(tmp_path: Path) -> Settings:
+    return Settings(
+        ANTHROPIC_API_KEY=None,
+        RECALL_LLM_MODE="live",
+        RECALL_REPLAY_DIR=str(tmp_path),
+        _env_file=None,
+    )
+
+
+def _fixture() -> dict[str, Any]:
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def _fake(replies: list[str]) -> _FakeClient:
+    return _FakeClient(_FakeMessages(replies))
+
+
+def test_settings_defaults_and_replay_dir_resolution(tmp_path: Path) -> None:
+    settings = Settings(RECALL_REPLAY_DIR="../demo/fixtures/llm-cache", _env_file=None)
+    assert settings.model_main == "claude-sonnet-5-5"
+    assert settings.model_fast == "claude-haiku-5-5"
+    assert settings.replay_dir.is_absolute()
+    assert settings.replay_dir.parts[-3:] == ("demo", "fixtures", "llm-cache")
+    assert (settings.replay_dir.parents[2] / "AGENTS.md").is_file()
+
+
+def test_replay_reads_hand_recorded_fixture(tmp_path: Path) -> None:
+    fixture = _fixture()
+    gateway = LLMGateway(_settings(tmp_path), mode=LLMMode.REPLAY)
+    prompt = load_prompt("extract_facts")
+    key = cache_key(fixture["model"], prompt.system, prompt.render_user(**fixture["variables"]))
+    shutil.copy(FIXTURE, tmp_path / f"{key}.json")
+
+    result = gateway.complete_json("extract_facts", fixture["variables"], ExtractionResult)
+
+    assert result.cached is True
+    assert result.model == "claude-sonnet-5-5"
+    assert result.input_tokens == 812
+    assert result.data.facts[0].object == "Bogotá"
+    assert result.data.facts[0].valid_from == "2026-06-02"
+
+
+def test_replay_missing_key_raises_clear_error(tmp_path: Path) -> None:
+    gateway = LLMGateway(_settings(tmp_path), mode=LLMMode.REPLAY)
+    with pytest.raises(ReplayMissError) as info:
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+    assert info.value.details["key"] in info.value.message
+    assert isinstance(info.value, LLMUnavailableError)
+
+
+def test_record_calls_client_and_writes_cache_file(tmp_path: Path) -> None:
+    fixture = _fixture()
+    reply = "```json\n" + json.dumps(fixture["response"], ensure_ascii=False) + "\n```"
+    client = _fake([reply])
+    gateway = LLMGateway(_settings(tmp_path), client=client, mode=LLMMode.RECORD)
+
+    result = gateway.complete_json("extract_facts", fixture["variables"], ExtractionResult)
+
+    assert result.cached is False
+    assert result.data.facts[0].predicate == "lives_in"
+    call = client.messages.calls[0]
+    assert call["model"] == "claude-sonnet-5-5"
+    assert "temperature" not in call
+    files = list(tmp_path.glob("*.json"))
+    assert len(files) == 1
+    record = json.loads(files[0].read_text(encoding="utf-8"))
+    assert files[0].stem == record["key"]
+    assert record["response"] == fixture["response"]
+
+    replayed = LLMGateway(_settings(tmp_path), mode=LLMMode.REPLAY).complete_json(
+        "extract_facts", fixture["variables"], ExtractionResult
+    )
+    assert replayed.cached is True
+    assert replayed.data == result.data
+
+
+def test_invalid_json_retries_once_with_error(tmp_path: Path) -> None:
+    fixture = _fixture()
+    client = _fake(["no es json", json.dumps(fixture["response"])])
+    gateway = LLMGateway(_settings(tmp_path), client=client)
+
+    result = gateway.complete_json("extract_facts", fixture["variables"], ExtractionResult)
+
+    assert len(client.messages.calls) == 2
+    retry_messages = client.messages.calls[1]["messages"]
+    assert [m["role"] for m in retry_messages] == ["user", "assistant", "user"]
+    assert "Error de validación" in retry_messages[2]["content"]
+    assert result.input_tokens == 200
+    assert list(tmp_path.iterdir()) == []  # live no escribe caché
+
+
+def test_invalid_twice_raises_output_error(tmp_path: Path) -> None:
+    client = _fake(['{"facts": "mal"}', '{"facts": [{"subject": 1}]}'])
+    gateway = LLMGateway(_settings(tmp_path), client=client)
+    with pytest.raises(LLMOutputError):
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+    assert len(client.messages.calls) == 2
+
+
+def test_sleep_cycle_uses_fast_model_by_default(tmp_path: Path) -> None:
+    client = _fake(['{"merges": [], "rejected_merges": [], "summaries": []}'])
+    gateway = LLMGateway(_settings(tmp_path), client=client)
+    result = gateway.complete_json(
+        "sleep_cycle", {"clusters_json": "[]", "entities_json": "[]"}, SleepResult
+    )
+    assert result.model == "claude-haiku-5-5"
+
+
+def test_api_errors_become_llm_unavailable(tmp_path: Path) -> None:
+    class _Failing:
+        def create(self, **_: Any) -> Any:
+            request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+            raise anthropic.APIConnectionError(request=request)
+
+    gateway = LLMGateway(_settings(tmp_path), client=_FakeClient(_Failing()))  # type: ignore[arg-type]
+    with pytest.raises(LLMUnavailableError):
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+
+
+def test_ollama_mode_not_implemented(tmp_path: Path) -> None:
+    gateway = LLMGateway(_settings(tmp_path), mode=LLMMode.OLLAMA)
+    with pytest.raises(NotImplementedError):
+        gateway.complete_json("extract_facts", _fixture()["variables"], ExtractionResult)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('{"a": 1}', {"a": 1}),
+        ('```json\n{"a": 1}\n```', {"a": 1}),
+        ('Aquí está:\n{"a": {"b": 2}}\nListo.', {"a": {"b": 2}}),
+    ],
+)
+def test_extract_json_variants(text: str, expected: dict[str, Any]) -> None:
+    assert extract_json(text) == expected
+
+
+def test_schema_accepts_null_as_string() -> None:
+    data = _fixture()["response"]
+    data["facts"][0]["object_type"] = "null"
+    data["injection_evidence"] = "null"
+    result = ExtractionResult.model_validate(data)
+    assert result.facts[0].object_type is None
+    assert result.injection_evidence is None

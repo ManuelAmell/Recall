@@ -1,0 +1,37 @@
+{
+  "prompt": "extract_facts",
+  "model": "claude-sonnet-5-5",
+  "variables": {
+    "origin": "user_said",
+    "source_label": "Chat con usuario",
+    "occurred_at": "2026-06-02T10:00:00Z",
+    "predicates_with_cardinality": "lives_in (one)\nworks_at (one)",
+    "known_entities": "usuario (person)",
+    "content": "Ya me mudé a Bogotá."
+  },
+  "input_tokens": 812,
+  "output_tokens": 164,
+  "response": {
+    "facts": [
+      {
+        "subject": "usuario",
+        "subject_type": "person",
+        "predicate": "lives_in",
+        "cardinality": "one",
+        "object": "Bogotá",
+        "object_is_entity": true,
+        "object_type": "place",
+        "negated": false,
+        "statement": "El usuario vive en Bogotá",
+        "evidence_quote": "Ya me mudé a Bogotá.",
+        "valid_from": "2026-06-02",
+        "valid_to": null,
+        "confidence": 0.95,
+        "is_correction": false
+      }
+    ],
+    "injection_suspected": false,
+    "injection_evidence": null,
+    "sensitive_omitted": []
+  }
+}
