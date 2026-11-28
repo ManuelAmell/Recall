@@ -146,5 +146,13 @@ Merge a `main` en cada sincronización. Si alguien se bloquea más de 15 min, lo
 |---|---|---|---|
 | Manuel | M1–M9 (base) + N2, N4, N5, N6 y N7 adelantados con agentes, todo en `develop` (243 tests) | — | — |
 | nosedimetu | Caché LLM de la demo, IDs deterministas, 1.ª corrida del benchmark, panel C12–C14 (`feat/revision-entrega`) | N10–N16 (keys y pruebas) | — |
-| Carly | C1–C9 (panel, modo jurado, baselines, runner, capturas con mocks) | C10 corrida 1 del benchmark con Gemini | — |
+| Carly | C1–C14 (panel, modo jurado, baselines, runner, capturas con mocks, corrida del benchmark con Gemini, caché de replay, botón Dormir, aviso `extraction_failed` + 503 `llm_unavailable`, tipos `MetricsResponse.live` y `FactDetail`) y C17 (`reingest` desde el modo jurado, `feature/carly-reingest-replay`) | C16 (capturas finales con datos reales) · C15 pendiente (ensayo con Howard en modo jurado) | — |
 | Howard | — | H1 | — |
+
+Evidencia de lo cerrado (sin cifras a mano):
+C10 → la corrida oficial vigente de `benchmark/results/`; C11 → `demo/fixtures/llm-cache/*.json`
+y `replay.py replay` → «Demo completa en replay con transporte HTTP externo bloqueado.»;
+C12 → `frontend/src/App.tsx` (`sleep`), `views/DiffView.tsx` (`kind === "sleep"`), `views/DemoPanel.tsx`
+(paso «Ejecutar ciclo de sueño»); C13 → `views/JudgeView.tsx` (`failure_reason`) y
+`api/client.ts` (`503` + `llm_unavailable`); C14 → `frontend/src/api/types.ts` (`MetricsResponse.live`, `FactDetail`);
+C17 → `views/JudgeView.tsx` (botón «Reprocesar extracción») y `POST /api/episodes/{id}/reingest`.
