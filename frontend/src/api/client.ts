@@ -14,6 +14,7 @@ export interface RecallApi {
   metrics: () => Promise<MetricsResponse>
   fact: (id: string) => Promise<Fact>
   remember: (input: EpisodeInput) => Promise<RememberResponse>
+  reingest: (episodeId: string) => Promise<RememberResponse>
   recall: (input: RecallInput) => Promise<RecallResponse>
   revert: (id: string) => Promise<unknown>
   resolve: (id: string, action: DisputeAction, note?: string) => Promise<unknown>
@@ -76,6 +77,7 @@ export const liveApi: RecallApi = {
   metrics: () => request('/metrics'),
   fact: async (id) => (await request<{ fact: Fact }>(`/facts/${encodeURIComponent(id)}`)).fact,
   remember: (input) => request('/episodes', input),
+  reingest: (episodeId) => request(`/episodes/${encodeURIComponent(episodeId)}/reingest`, {}),
   recall: (input) => request('/recall', input),
   revert: (id) => request(`/commits/${encodeURIComponent(id)}/revert`, {}),
   resolve: (id, action, note) => request(`/disputes/${encodeURIComponent(id)}/resolve`, { action, note }),

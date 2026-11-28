@@ -34,10 +34,17 @@ uv sync --project backend
 uv run --project backend python -m benchmark.runner
 ```
 
-Configura `ANTHROPIC_API_KEY` en el `.env` local para usar el modo `live` del
-backend. En modo `record` se guardan las respuestas para `replay`. Para
-grabar el benchmark aparte de la demo, configura `RECALL_REPLAY_DIR` con
-una ruta absoluta a un directorio local descartable.
+Para la corrida con Gemini, configura `RECALL_LLM_PROVIDER=gemini`,
+`RECALL_LLM_MODE=live` y `GEMINI_API_KEY` en el `.env` local.
+`RECALL_GEMINI_MODEL_MAIN` permite elegir el mismo modelo de respuesta
+para Recall, BM25 y contexto completo. Una corrida completa requiere
+hasta 30 respuestas más las llamadas de ingesta y consolidación.
+Para Anthropic, configura `RECALL_LLM_PROVIDER=anthropic` y
+`ANTHROPIC_API_KEY`.
+
+En modo `record` se guardan las respuestas para `replay`. Para grabar el
+benchmark aparte de la demo, configura `RECALL_REPLAY_DIR` con una ruta
+absoluta a un directorio local descartable.
 
 Usa `--system rag --system fullctx` para correr solo las referencias y
 `--case C01 --case C02` para acotar el dataset. `--output` cambia el

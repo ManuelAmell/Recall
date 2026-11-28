@@ -96,6 +96,11 @@ export function App() {
     refresh()
     return result
   }
+  async function reingest(episodeId: string) {
+    const result = await api.reingest(episodeId)
+    refresh()
+    return result
+  }
   async function recall(input: RecallInput) {
     const result = await api.recall({ ...input, valid_at: input.valid_at || historyDate || undefined,
       as_of_commit: selectedCommit || undefined })
@@ -192,7 +197,7 @@ export function App() {
               onRevert={revert} busy={diff.pending} error={diff.error} />}
             {tab === 'Disputas' && (disputes.error ? <Notice>{disputes.error}</Notice>
               : <DisputeInbox disputes={disputes.data ?? []} onResolve={resolve} />)}
-            {tab === 'Modo jurado' && <JudgeView onRemember={remember} onRecall={recall} onFactSelect={selectFact} />}
+            {tab === 'Modo jurado' && <JudgeView onRemember={remember} onReingest={reingest} onRecall={recall} onFactSelect={selectFact} />}
           </div>
         </aside>
       </div>
