@@ -12,6 +12,7 @@ from recall.api.settings import ApiSettings
 from recall.domain.errors import ValidationError
 from recall.domain.ids import new_id, utc_now_iso
 from recall.domain.models import Episode, Fact, FactStatus, Source
+from recall.llm.config import get_settings
 from recall.llm.gateway import LLMGateway
 from recall.seed import main as seed_main
 from recall.service import IngestOutcome, RecallService
@@ -21,6 +22,17 @@ from recall.versioning import FactChange
 
 SETTINGS = ApiSettings(RECALL_DB_PATH=":memory:", _env_file=None)
 EPISODE = {"content": "Ya me mudé a Bogotá.", "origin": "user_said", "source_label": "Chat"}
+
+
+@pytest.fixture(autouse=True)
+def _offline_llm(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
+    """`build_service` crea un `LLMGateway()` real: se fuerza replay con caché vacía para
+    que ningún test llame a la API (la extracción falla con `extraction_failed`)."""
+    monkeypatch.setenv("RECALL_LLM_MODE", "replay")
+    monkeypatch.setenv("RECALL_REPLAY_DIR", str(tmp_path / "llm-cache"))
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture
@@ -71,6 +83,8 @@ def test_post_episode_creates_commit_and_is_idempotent(client: TestClient) -> No
     assert body["commit_id"].startswith("cmt_")
     assert body["episode_id"].startswith("epi_")
     assert body["duplicate"] is False
+    assert body["facts"] == []
+    assert body["failure_reason"] == "extraction_failed"
 
     again = client.post("/api/episodes", json=EPISODE)
     assert again.status_code == 201
