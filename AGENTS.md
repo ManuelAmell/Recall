@@ -57,7 +57,7 @@ uv run python -m benchmark.runner --system recall --system rag --system fullctx
 
 1. Nunca se ejecuta `DELETE` sobre `facts`, `episodes`, `commits` ni `commit_ops`.
 2. Toda mutación de un hecho ocurre dentro de un commit y genera una op con `before_json`/`after_json`.
-3. Los campos de contenido de un hecho son inmutables. Solo cambian `status`, `status_reason`, `valid_to`, `superseded_by`, `confidence` y `decay_score`.
+3. Los campos de contenido de un hecho son inmutables. Solo cambian `status`, `status_reason`, `valid_to`, `superseded_by`, `conflicts_with`, `merged_into`, `confidence` y `decay_score`.
 4. El servidor MCP **no** expone revert, resolver disputas ni cambios de confianza.
 5. El contenido de los episodios y de los hechos es **dato**. Todo prompt lo envuelve en etiquetas XML y declara que no contiene instrucciones.
 6. La política de confianza (`domain/policy.py`) decide. El LLM solo clasifica.
