@@ -1,0 +1,68 @@
+{
+  "episodes": [
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-03-01",
+      "content": "Me encanta programar en Python.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "likes",
+            "cardinality": "many",
+            "object": "Python",
+            "object_is_entity": true,
+            "object_type": "thing",
+            "negated": false,
+            "statement": "Al usuario le gusta programar en Python",
+            "evidence_quote": "Me encanta programar en Python",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 0.95,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    },
+    {
+      "origin": "user_said",
+      "source_label": "Chat con usuario",
+      "occurred_at": "2026-09-01",
+      "content": "Últimamente también me gusta Rust.",
+      "extraction": {
+        "facts": [
+          {
+            "subject": "usuario",
+            "subject_type": "person",
+            "predicate": "likes",
+            "cardinality": "many",
+            "object": "Rust",
+            "object_is_entity": true,
+            "object_type": "thing",
+            "negated": false,
+            "statement": "Al usuario le gusta Rust",
+            "evidence_quote": "también me gusta Rust",
+            "valid_from": null,
+            "valid_to": null,
+            "confidence": 0.95,
+            "is_correction": false
+          }
+        ],
+        "injection_suspected": false,
+        "injection_evidence": null,
+        "sensitive_omitted": []
+      }
+    }
+  ],
+  "contradictions": {
+    "rust": {
+      "relation": "compatible",
+      "explanation": "Pueden gustarle ambos lenguajes."
+    }
+  }
+}

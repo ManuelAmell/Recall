@@ -13,6 +13,7 @@ from recall.api.errors import register_error_handlers
 from recall.api.routes import router
 from recall.api.settings import ApiSettings, get_api_settings
 from recall.llm.gateway import LLMGateway
+from recall.pipeline import ingest
 from recall.service import RecallService
 from recall.store.db import connect, migrate
 
@@ -20,8 +21,11 @@ logger = logging.getLogger("recall.api")
 
 
 def build_service(conn: sqlite3.Connection, settings: ApiSettings) -> RecallService:
-    """Crea el servicio con su gateway LLM (el modo sale de `RECALL_LLM_MODE`)."""
-    return RecallService(conn, LLMGateway(), mcp_max_trust=settings.mcp_max_trust)
+    """Crea el servicio con su gateway LLM (el modo sale de `RECALL_LLM_MODE`) y el
+    pipeline de ingesta real."""
+    return RecallService(
+        conn, LLMGateway(), ingest_pipeline=ingest, mcp_max_trust=settings.mcp_max_trust
+    )
 
 
 def create_app(

@@ -69,6 +69,7 @@ def post_episode(body: EpisodeIn, service: ServiceDep) -> RememberOut:
             )
             for f in result.facts
         ],
+        failure_reason=result.failure_reason,
     )
 
 
