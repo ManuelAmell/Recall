@@ -65,7 +65,7 @@ N2, N4, N5, N6 y N7 ya están en `develop` (hechos con agentes), y también la c
 
 | # | Tarea | Hasta | Hecho cuando |
 |---|---|---|---|
-| N10 | **Cifras de tu rama `feat/revision-entrega`**: cambia en `docs/08`, `docs/06` y `README.md` la corrida vieja (`20261128T174356610255Z`, 80 %) por la oficial `20261128T180457498284Z`. Renombra la rama a `feature/revision-entrega` y avisa a Manuel para el merge | 13:25 | Ninguna cifra vieja en los docs; Howard tiene la tabla buena |
+| N10 | **Cifras de tu rama `feat/revision-entrega`**: cambia en `docs/08`, `docs/06` y `README.md` la corrida vieja (`20261128T174356610255Z`) por la oficial `20261128T180457498284Z`. Ojo al leer el `.md` viejo: su 80 % es la **exactitud** de Recall y su 70 % es la **corrección del estado** (`memory_correctness`); no son la misma métrica. Renombra la rama a `feature/revision-entrega` y avisa a Manuel para el merge | 13:25 | Ninguna cifra vieja en los docs; Howard tiene la tabla buena |
 | N11 | **Keys de Gemini**: la key en uso (`…QsRA`) es del plan gratuito y `gemini-3.8-flash` ya agotó su cuota de hoy. Activa la API de Gemini en el proyecto de la segunda key (`…DL_w`, proyecto 295385070343) o crea otra en AI Studio, y prueba que responde. Documenta en `docs/10-riesgos.md` qué hacer si salta el 429 en directo (cambiar de key en `.env` y reiniciar la API). **Nunca** subas una key al repo | 13:30 | Dos keys probadas; plan B escrito |
 | N12 | **Prueba de la demo en vivo** (`RECALL_LLM_MODE=live`): `/api/demo/reset` + pasos 1–3 del DemoPanel tres veces seguidas. Anota latencias y errores. C07: la respuesta del paso 3 **no** puede decir "ibuprofeno" como cierto | 13:40 | 3 corridas sin error, con latencias anotadas en `docs/07` (checklist) |
 | N13 | **Prueba offline** (`RECALL_LLM_MODE=replay`, sin wifi): reset + pasos 1–3. El arreglo del benchmark cambió el prompt de respuesta y ya se regrabó esa entrada, pero compruébalo. Si algo falla en replay, regraba con `record` (solo los pasos del guion) | 13:45 | La demo completa corre con el wifi apagado |
@@ -144,15 +144,23 @@ Merge a `main` en cada sincronización. Si alguien se bloquea más de 15 min, lo
 
 | Persona | Hecho | En curso | Bloqueado por |
 |---|---|---|---|
-| Manuel | M1–M9 (base) + N2, N4, N5, N6 y N7 adelantados con agentes, todo en `develop` (243 tests) | — | — |
-| nosedimetu | Caché LLM de la demo, IDs deterministas, 1.ª corrida del benchmark, panel C12–C14 (`feat/revision-entrega`) | N10–N16 (keys y pruebas) | — |
-| Carly | C1–C14 (panel, modo jurado, baselines, runner, capturas con mocks, corrida del benchmark con Gemini, caché de replay, botón Dormir, aviso `extraction_failed` + 503 `llm_unavailable`, tipos `MetricsResponse.live` y `FactDetail`) y C17 (`reingest` desde el modo jurado, `feature/carly-reingest-replay`) | C16 (capturas finales con datos reales) · C15 pendiente (ensayo con Howard en modo jurado) | — |
+| Manuel | M1–M9 (base) + N2, N4, N5, N6 y N7 adelantados con agentes, todo en `develop` | — | — |
+| nosedimetu | Caché LLM de la demo, IDs deterministas, 1.ª corrida del benchmark, panel C12–C14 (`feature/revision-entrega`) | N10–N16 (keys y pruebas) | — |
+| Carly | C1–C14 (panel, modo jurado, baselines, runner, corrida del benchmark con Gemini, caché de replay, botón Dormir, aviso `extraction_failed` + 503 `llm_unavailable`, tipos `MetricsResponse.live` y `FactDetail`) y C17 (`reingest` desde el modo jurado, `feature/carly-reingest-replay`) · **C16 hecho** (capturas reales) | C15 (ensayo con Howard en modo jurado) | — |
 | Howard | — | H1 | — |
+| `main` | `develop` integrado en `main` dos veces (`440c074`, hito final de entrega; `9f8627e`, arreglos post-hito). El árbol de `main` y el de `develop` son idénticos (`git diff origin/main origin/develop` vacío) | — | — |
+
+Tests actuales de `develop`: **374** en verde (`cd backend && uv run pytest -q`, sin red).
 
 Evidencia de lo cerrado (sin cifras a mano):
-C10 → la corrida oficial vigente de `benchmark/results/`; C11 → `demo/fixtures/llm-cache/*.json`
-y `replay.py replay` → «Demo completa en replay con transporte HTTP externo bloqueado.»;
+C10 → la corrida oficial vigente de `benchmark/results/` (`20261128T180457498284Z.json`);
+C11 → `demo/fixtures/llm-cache/*.json` y `replay.py replay` → «Demo completa en replay con transporte HTTP externo bloqueado.»;
 C12 → `frontend/src/App.tsx` (`sleep`), `views/DiffView.tsx` (`kind === "sleep"`), `views/DemoPanel.tsx`
 (paso «Ejecutar ciclo de sueño»); C13 → `views/JudgeView.tsx` (`failure_reason`) y
 `api/client.ts` (`503` + `llm_unavailable`); C14 → `frontend/src/api/types.ts` (`MetricsResponse.live`, `FactDetail`);
+**C16** → las cinco capturas reales versionadas en `docs/img/` (`01-estado-inicial.png`, `02-mudanza.png`,
+`03-disputa.png`, `04-diff-inyeccion.png`, `05-respuesta-cita.png`; commit `f0c3ffd`), tomadas con el backend
+en `replay` — la barra superior muestra «Offline · replay», no «Datos simulados» —;
 C17 → `views/JudgeView.tsx` (botón «Reprocesar extracción») y `POST /api/episodes/{id}/reingest`.
+
+**C15 sigue pendiente**: no hay en el repo ninguna evidencia del ensayo con Howard en modo jurado contra la API real en `live` (ni captura, ni nota de resultados, ni entrada en `docs/07`). Se deja como pendiente y sin marcar.

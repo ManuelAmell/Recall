@@ -75,7 +75,7 @@ El modo `ollama` que aparece en `.env.example` todavía no está implementado: e
 cd backend && uv sync && uv run pytest
 ```
 
-Son 322 tests, todos en verde, y no necesitan internet ni claves. Solo conviene no exportar `RECALL_LLM_MODE=replay` en la shell antes de `pytest`: un test del gateway asume el modo `live` y falla.
+Son 382 tests, todos en verde, y no necesitan internet ni claves. Solo conviene no exportar `RECALL_LLM_MODE=replay` en la shell antes de `pytest`: un test del gateway asume el modo `live` y falla.
 
 ```bash
 uv run recall-seed demo            # crea el commit `seed` en RECALL_DB_PATH
@@ -202,7 +202,7 @@ Lo que existe y se puede ejecutar en este repo:
 | MCP | Hecho: `remember`, `recall`, `search_facts`, `fact_history`, `memory_diff` y `list_disputes`. Sin `revert`, resolver disputas ni cambiar confianza. |
 | Panel | Hecho: grafo, diff, bandeja de disputas, métricas, modo jurado y datos simulados. |
 | Semilla | Hecho: `recall-seed demo` y `demo/fixtures/demo.db` con 6 hechos en un commit `seed`. |
-| Tests | 322 en verde (`uv run pytest`), sin internet. |
+| Tests | 382 en verde (`uv run pytest`), sin internet. |
 | Demo offline | Hecho: `demo/fixtures/llm-cache` con las respuestas de los pasos 1–3 grabadas con Gemini; un test de humo recorre el guion dos veces seguidas en `replay` tras `demo/reset`. |
 | Benchmark | Dataset de 25 casos (C11–C25 pre-registrados), runner, baselines (`rag_bm25`, `fullctx`) y dos corridas en `benchmark/results/` con Gemini (10 y 25 casos). Ver [benchmark/README.md](benchmark/README.md). |
 

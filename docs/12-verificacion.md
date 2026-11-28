@@ -2,11 +2,13 @@
 
 Evidencia para la entrega en ByteArena. Todo lo que aparece abajo se ejecutó de verdad el **2026-11-28 entre las 13:21 y las 13:24 (UTC−5)** sobre `develop` en el commit **`84ce8a5`** (`Merge feature/docs-readme into develop`, 2026-11-28 13:19:18 −0500). Las salidas están recortadas: se quitaron líneas, campos nulos o columnas de las respuestas JSON y se añadieron rótulos `##`, pero ningún valor se ha cambiado.
 
+> **Re-verificación del 2026-11-28 a las 13:42–13:54 (UTC−5)** sobre `develop` en el commit **`28191c1`** (`Merge feature/video-respaldo into develop`), que es el mismo árbol que `main` (`9f8627e`). Se volvieron a ejecutar `pytest`, la cobertura y `ruff`; las cifras de las secciones 1 y 2 son de esa segunda pasada, porque entre `84ce8a5` y `28191c1` se añadieron tests y el recuento cambió. Las secciones 3 a 7 conservan la salida de la primera pasada.
+
 ## Resumen
 
 | # | Verificación | Resultado |
 |---|---|:---:|
-| 1 | `pytest`: 322 tests y cobertura del núcleo ≥ 80 % | ✅ |
+| 1 | `pytest`: 382 tests y cobertura del núcleo ≥ 80 % | ✅ |
 | 2 | `ruff check` y `ruff format --check` | ✅ |
 | 3 | Frontend: `npm ci`, `build`, `lint` y `typecheck` | ✅ |
 | 4 | Demo offline (`replay`): test de humo y corrida manual por REST | ✅ |
@@ -22,19 +24,18 @@ uv run pytest --cov=recall --cov-report=term | tail -25
 ```
 
 ```text
-2026-11-28T13:21:59-05:00
-Resolved 59 packages in 1ms
-Checked 56 packages in 3ms
-........................................................................ [ 22%]
-........................................................................ [ 44%]
-........................................................................ [ 67%]
-........................................................................ [ 89%]
-..................................                                       [100%]
-322 passed in 5.32s
+2026-11-28T13:54:12-05:00
+........................................................................ [ 19%]
+........................................................................ [ 38%]
+........................................................................ [ 57%]
+........................................................................ [ 77%]
+........................................................................ [ 96%]
+..............                                                           [100%]
+382 passed in 21.17s
 ```
 
 ```text
-src/recall/pipeline/conflicts.py       94      2    98%
+src/recall/pipeline/conflicts.py       94      0   100%
 src/recall/pipeline/ingest.py         135      1    99%
 src/recall/pipeline/normalize.py       24      1    96%
 src/recall/retrieval/answer.py        107      3    97%
@@ -44,17 +45,17 @@ src/recall/versioning/models.py        50      4    92%
 src/recall/versioning/replay.py        43      0   100%
 src/recall/versioning/service.py       71      0   100%
 -------------------------------------------------------
-TOTAL                                3334    127    96%
-322 passed in 8.33s
+TOTAL                                3538    123    97%
+382 passed in 12.82s
 ```
 
 La cobertura de cada carpeta del núcleo se agregó desde `--cov-report=json`, sumando las líneas cubiertas y las sentencias por carpeta:
 
 | Carpeta | Sentencias | Cobertura | Objetivo ≥ 80 % |
 |---|---:|---:|:---:|
-| `domain` | 271 | 98,5 % | ✅ |
+| `domain` | 282 | 99,3 % | ✅ |
 | `versioning` | 167 | 97,6 % | ✅ |
-| `pipeline` | 255 | 98,4 % | ✅ |
+| `pipeline` | 255 | 99,2 % | ✅ |
 | `retrieval` | 251 | 98,4 % | ✅ |
 
 Nota: `src/recall/mcp/server.py` (el punto de entrada stdio) aparece al 0 % en el informe de cobertura. Su handshake se comprueba en la sección 5.
@@ -67,7 +68,7 @@ uv run ruff check . && uv run ruff format --check .
 
 ```text
 All checks passed!
-124 files already formatted
+130 files already formatted
 ```
 
 ## 3. Frontend — ✅
@@ -95,6 +96,16 @@ EXIT=0
 ```
 
 `eslint` y `tsc` terminaron sin avisos ni errores.
+
+> **Segunda pasada (2026-11-28 13:50–13:55 −05:00, commit `28191c1`)** sobre el panel ya con los cambios posteriores a `84ce8a5` (`DemoPanel`, `JudgeView`, `vercel.json`): `npm run build`, `npm run lint` y `npm run typecheck` volvieron a salir con código 0 y sin avisos. El build de esa pasada:
+
+```text
+✓ 752 modules transformed.
+dist/index.html                   0.57 kB │ gzip:   0.34 kB
+dist/assets/index-DYXOrv4v.css   10.70 kB │ gzip:   3.07 kB
+dist/assets/index-1hkmMvTD.js   496.55 kB │ gzip: 163.41 kB
+✓ built in 318ms
+```
 
 ## 4. Demo offline en `replay` — ✅
 
