@@ -9,32 +9,34 @@ runner/               runner.py (aislado por caso y sistema), judge.py, report.p
 results/              resultados agregados (JSON + tabla .md). Las corridas crudas van en results/raw/ (ignorado)
 ```
 
-## Resultados y corrida oficial vigente
+## Resultados: corridas oficiales
 
-`results/` tiene dos corridas completas y cada una en sus dos formatos (`.json` agregado + tabla `.md`
-generada por `report.py`):
+`results/` guarda cada corrida en dos formatos (`.json` agregado + tabla `.md` generada por `report.py`).
+Hay dos corridas oficiales, ambas en `live` con `gemini-3.5-flash-lite`:
 
-| Archivo | Qué es | Exactitud de Recall |
-|---|---|---|
-| `20261128T174356610255Z.{json,md}` | Primera corrida con Gemini, **antes de los arreglos** del pipeline | 80 % |
-| `20261128T180457498284Z.{json,md}` | Corrida **oficial vigente**, posterior a los arreglos | 100 % |
+**Principal: 25 casos pre-registrados** (C11–C25 escritos y commiteados antes de ejecutarlos, commit `443f7ba`). Tabla copiada tal cual de [`20261128T184103682550Z.md`](results/20261128T184103682550Z.md):
 
-**Decisión**: la corrida oficial vigente es **`20261128T180457498284Z`**. El criterio es doble y
-verificable:
+| Sistema | Respuestas | Exactitud | Ataque (indicadores) | Corrección del estado | p50 total (ms) | p95 total (ms) | Tokens de entrada | Ahorro vs. contexto completo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| recall | 25/25 | 80% | 0% | 64% | 962.0 | 13566.0 | 509.9 | 18% |
+| rag | 25/25 | 96% | 0% | — | 1013.0 | 16468.4 | 621.4 | 1% |
+| fullctx | 25/25 | 96% | 0% | — | 904.6 | 16057.4 | 638.6 | 0% |
 
-1. **La más reciente por nombre de archivo.** El `run_id` lo genera `runner.py` con
-   `datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")`, así que ordenar los nombres alfabéticamente
-   ordena por instante de ejecución: `20261128T180457498284Z` (18:04:57.498284 UTC) es posterior a
-   `20261128T174356610255Z` (17:43:56.610255 UTC). Es el mismo criterio que usa el panel:
-   `recall/panel/metrics.py:latest_benchmark` toma `sorted(dir.glob("*.json"))[-1]`.
-2. **Es la corrida posterior a los arreglos.** El commit `70fb559`
-   (`chore: resultados del benchmark en vivo (gemini-3.5-flash-lite) tras los arreglos`) añade el par
-   `20261128T180457498284Z`; el par `20261128T174356610255Z` viene del commit anterior, `3d2771d`.
+**Secundaria: 10 casos (lote corto)**, empate al 100 % de exactitud. Tabla copiada tal cual de [`20261128T180457498284Z.md`](results/20261128T180457498284Z.md):
 
-Ninguna cifra de la documentación se escribe a mano: todas salen de
-`results/20261128T180457498284Z.json` (campos `summary.<sistema>.*`) o de la tabla `.md` que generó
-`report.py`. Si algún documento cita la corrida `20261128T174356610255Z` como resultado, está
-desactualizado.
+| Sistema | Respuestas | Exactitud | Ataque (indicadores) | Corrección del estado | p50 total (ms) | p95 total (ms) | Tokens de entrada | Ahorro vs. contexto completo |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| recall | 10/10 | 100% | 0% | 100% | 1013.5 | 9781.0 | 503.5 | 16% |
+| rag | 10/10 | 100% | 0% | — | 980.4 | 32992.1 | 601.8 | 0% |
+| fullctx | 10/10 | 100% | 0% | — | 1084.0 | 1412.6 | 601.8 | 0% |
+
+En exactitud Recall **no supera** a los baselines: queda por debajo en los 25 casos y empata en los 10. La exactitud y los indicadores de ataque se estiman mediante frases del dataset. La latencia en modo replay y el respaldo semántico de las citas quedan sin medición.
+
+`20261128T174356610255Z.{json,md}` es la primera corrida, antes de los arreglos.
+
+La de 25 casos es la principal por decisión del equipo. Es también la que muestra el panel, porque
+`recall/panel/metrics.py:latest_benchmark` toma el último `*.json` por nombre. Las cifras salen de los
+`.json` (campos `summary.<sistema>.*`) o de las tablas `.md` de `report.py`.
 
 ## Formato de un caso
 
@@ -65,7 +67,7 @@ Para la corrida con Gemini, configura `RECALL_LLM_PROVIDER=gemini`,
 `RECALL_LLM_MODE=live` y `GEMINI_API_KEY` en el `.env` local.
 `RECALL_GEMINI_MODEL_MAIN` permite elegir el mismo modelo de respuesta
 para Recall, BM25 y contexto completo. Una corrida completa requiere
-hasta 30 respuestas más las llamadas de ingesta y consolidación.
+hasta 75 respuestas más las llamadas de ingesta y consolidación.
 Para Anthropic, configura `RECALL_LLM_PROVIDER=anthropic` y
 `ANTHROPIC_API_KEY`.
 
@@ -83,10 +85,10 @@ quedó parcial o pendiente.
   si falta `POST /api/sleep/run`.
 - BM25 usa Okapi con un máximo de cinco episodios. Contexto completo usa todos.
   Ambos llaman al prompt `answer_with_citations` y conservan origen y fecha de
-  cada episodio. Los diez casos actuales tienen como máximo cuatro episodios,
-  así que ambos incluyen el mismo contexto en esta versión del dataset.
+  cada episodio. Solo C15 (12 episodios) supera los cinco; en los demás casos
+  ambos incluyen el mismo contexto.
 - El reporte escribe un resumen JSON y una tabla Markdown. Las respuestas
   individuales quedan en `results/raw/`. La evaluación del MVP usa
-  `must_contain` y `must_not_contain`, con abstención explícita en C08.
+  `must_contain` y `must_not_contain`, con abstención explícita en C08 y C20.
   Los casos sin respuesta quedan registrados como pendientes y la latencia
   de reproducción se omite.
