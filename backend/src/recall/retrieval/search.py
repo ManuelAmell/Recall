@@ -7,7 +7,7 @@ Flujo (ARCHITECTURE.md §4):
    BM25 normalizado y si el hecho es de una entidad mencionada.
 4. Expansión de un salto (sin LLM): se añaden, por debajo de los directos, los hechos
    utilizables cuyo sujeto es el sujeto o el objeto-entidad de un hecho entregado que
-   enlaza dos entidades.
+   enlaza dos entidades. Los disputados que compiten con un hecho añadido van aparte.
 5. En `facts` van los activos (y los `superseded` solo si `valid_at` cae en su
    vigencia, docs/02 §3). Los `disputed` relacionados van aparte. Nunca `rejected`
    ni `archived`.
@@ -88,9 +88,12 @@ def retrieve(
             usable.append(scored)
 
     top = _top(usable, max_facts)
-    expanded = _expand(conn, top, usable, set(relevance), lifecycle, valid_at)
+    expanded, rivals = _expand(conn, top, usable, set(relevance), lifecycle, valid_at)
     usable.extend(expanded)
-    top = [*top, *_top(expanded, max_facts - len(top))]
+    added = _top(expanded, max_facts - len(top))
+    added_ids = {f.id for f in added}
+    disputed.extend(s for s in rivals if s.fact.conflicts_with in added_ids)
+    top = [*top, *added]
     delivered = {f.id for f in top}
     related = _top([s for s in disputed if _is_related(s.fact, delivered, entity_ids)], max_facts)
     elapsed = int((time.perf_counter() - started) * 1000)
@@ -185,13 +188,13 @@ def _expand(
     seen: set[str],
     lifecycle: dict[str, dict[str, Any]] | None,
     valid_at: str | None,
-) -> list[ScoredFact]:
-    """Hechos utilizables de las entidades vecinas, sin repetir candidatos. Nunca
-    devuelve disputados, rechazados ni archivados (`_is_usable`)."""
+) -> tuple[list[ScoredFact], list[ScoredFact]]:
+    """Hechos utilizables y disputados de las entidades vecinas, sin repetir candidatos.
+    Los utilizables nunca son disputados, rechazados ni archivados (`_is_usable`)."""
     linked = [f for f in top if f.object_entity_id is not None]
     hubs = {f.subject_id for f in linked} | {str(f.object_entity_id) for f in linked}
     if not hubs:
-        return []
+        return [], []
     delivered = {f.id for f in top}
     floor = min((s.score for s in usable if s.fact.id in delivered), default=1.0)
     found: dict[str, Fact] = {}
@@ -199,11 +202,14 @@ def _expand(
         for fact in fact_store.list_by_entity(conn, hub):
             if fact.subject_id == hub and fact.id not in seen:
                 found[fact.id] = fact
-    return [
+    scored = [
         ScoredFact(fact=fact, score=_score(fact, EXPANSION_FACTOR * floor))
         for fact in _apply_lifecycle(found.values(), lifecycle)
-        if _is_usable(fact, valid_at)
     ]
+    return (
+        [s for s in scored if _is_usable(s.fact, valid_at)],
+        [s for s in scored if s.fact.status is FactStatus.DISPUTED],
+    )
 
 
 def _apply_lifecycle(

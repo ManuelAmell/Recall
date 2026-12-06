@@ -5,9 +5,11 @@ from dataclasses import dataclass
 
 import pytest
 
+from recall.domain.ids import new_id
 from recall.domain.models import CommitKind, FactStatus, Origin
 from recall.retrieval.search import retrieve
 from recall.store import entities, sources
+from recall.store import facts as fact_store
 from recall.versioning import FactChange, commit
 
 from .conftest import make_episode, make_fact
@@ -140,3 +142,40 @@ def test_expansion_never_delivers_archived(db: sqlite3.Connection, org: Org) -> 
 def test_expansion_respects_max_facts(db: sqlite3.Connection, org: Org) -> None:
     result = retrieve(db, C18_QUESTION, max_facts=1)
     assert _ids(result.facts) == [org.leads]
+
+
+def test_dispute_of_an_expanded_fact_is_reported(db: sqlite3.Connection, org: Org) -> None:
+    result = retrieve(db, C18_QUESTION)
+    assert org.manager in _ids(result.facts)
+    assert _ids(result.disputed) == [org.disputed]
+    assert org.disputed not in _ids(result.facts)
+    assert result.scores[org.disputed] > 0
+
+
+def test_dispute_is_not_reported_if_its_fact_is_not_delivered(
+    db: sqlite3.Connection, org: Org
+) -> None:
+    result = retrieve(db, C18_QUESTION, max_facts=1)
+    assert result.disputed == []
+
+
+def test_expansion_ignores_disputes_against_undelivered_facts(
+    db: sqlite3.Connection, org: Org
+) -> None:
+    target = fact_store.get(db, org.archived)
+    assert target is not None
+    stray = target.model_copy(
+        update={
+            "id": new_id("fct"),
+            "object_value": "rock",
+            "statement": "Ana disfruta rock",
+            "status": FactStatus.DISPUTED,
+            "conflicts_with": target.id,
+        }
+    )
+    commit(
+        db, kind=CommitKind.INGEST, message="ruido", author="t", changes=[FactChange.create(stray)]
+    )
+
+    result = retrieve(db, C18_QUESTION)
+    assert stray.id not in _ids(result.disputed)
