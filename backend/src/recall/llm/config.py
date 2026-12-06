@@ -1,5 +1,6 @@
 """Configuración del gateway LLM. Único lugar donde aparecen los nombres de modelo."""
 
+from datetime import date
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -8,9 +9,14 @@ from typing import Annotated
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from recall.domain.ids import utc_now_iso
+
 REPO_ROOT: Path = Path(__file__).resolve().parents[4]
 BACKEND_DIR: Path = REPO_ROOT / "backend"
 DEFAULT_REPLAY_DIR: Path = REPO_ROOT / "demo" / "fixtures" / "llm-cache"
+# Día en que se grabó `demo/fixtures/llm-cache`. La fecha entra en la clave de replay:
+# si se regraba la caché con otra, hay que actualizar esta constante.
+DEMO_CACHE_DATE = date(2026, 11, 28)
 
 DEFAULT_MODEL_MAIN = "claude-sonnet-5-5"
 DEFAULT_MODEL_FAST = "claude-haiku-5-5"
@@ -74,12 +80,19 @@ class Settings(BaseSettings):
         default=DEFAULT_GEMINI_RATE_LIMIT_DELAYS, alias="RECALL_GEMINI_RATE_LIMIT_DELAYS"
     )
     replay_dir: Path = Field(default=DEFAULT_REPLAY_DIR, alias="RECALL_REPLAY_DIR")
+    fixed_date: date | None = Field(default=None, alias="RECALL_FIXED_DATE")
     llm_effort: str = Field(default="medium", alias="RECALL_LLM_EFFORT")
     max_tokens: int = Field(default=8000, alias="RECALL_LLM_MAX_TOKENS")
     ollama_url: str = Field(default="http://localhost:11434", alias="RECALL_OLLAMA_URL")
     ollama_model: str = Field(default="llama3.1:8b", alias="RECALL_OLLAMA_MODEL")
 
-    @field_validator("anthropic_api_key", "gemini_api_key", "gemini_thinking_level", mode="before")
+    @field_validator(
+        "anthropic_api_key",
+        "gemini_api_key",
+        "gemini_thinking_level",
+        "fixed_date",
+        mode="before",
+    )
     @classmethod
     def _empty_key_is_none(cls, value: object) -> object:
         """Un valor vacío en `.env` equivale a no tenerlo."""
@@ -115,6 +128,19 @@ class Settings(BaseSettings):
                 )
             return delays
         return value
+
+
+def prompt_date(mode: LLMMode, fixed_date: date | None) -> str:
+    """Fecha `now` (YYYY-MM-DD) que ven los prompts.
+
+    `RECALL_FIXED_DATE` manda siempre. Sin ella, `record` y `replay` usan la fecha de la
+    caché de la demo y el resto de modos la fecha real (UTC).
+    """
+    if fixed_date is not None:
+        return fixed_date.isoformat()
+    if mode in (LLMMode.RECORD, LLMMode.REPLAY):
+        return DEMO_CACHE_DATE.isoformat()
+    return utc_now_iso()[:10]
 
 
 @lru_cache(maxsize=1)

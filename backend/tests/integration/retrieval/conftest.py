@@ -202,6 +202,9 @@ class FakeGateway:
     reply: AnswerResult
     calls: list[dict[str, Any]] = field(default_factory=list)
 
+    def today(self) -> str:
+        return "2026-12-01"
+
     def complete_json[T: BaseModel](
         self,
         prompt_name: str,

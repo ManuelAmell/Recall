@@ -16,7 +16,6 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict
 
 from recall.domain.errors import LLMUnavailableError, ValidationError
-from recall.domain.ids import utc_now_iso
 from recall.domain.models import Fact, Source
 from recall.llm.gateway import LLMResult
 from recall.llm.schemas import AnswerResult, Citation
@@ -35,6 +34,8 @@ _CITATION_RE = re.compile(r"\s?\[(fct_[A-Za-z0-9_]+)\]")
 
 class AnswerGateway(Protocol):
     """Lo que `answer` necesita del gateway LLM (permite fakes en tests)."""
+
+    def today(self) -> str: ...
 
     def complete_json[T: BaseModel](
         self,
@@ -173,8 +174,8 @@ def _ask_llm(
 ) -> RecallAnswer:
     sources = _load_sources(conn, [*retrieval.facts, *retrieval.disputed])
     variables = {
-        # Solo la fecha: con hora y segundos la clave de replay cambiaría en cada consulta.
-        "now": utc_now_iso()[:10],
+        # Solo la fecha, y fija en record/replay: entra en la clave de la caché.
+        "now": gateway.today(),
         "valid_at_or_null": valid_at or "null",
         "facts_as_lines": _block(fact_line(f, sources.get(f.source_id)) for f in retrieval.facts),
         "disputed_as_lines": _block(
