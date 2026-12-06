@@ -38,6 +38,9 @@ _FACT_ID = re.compile(r"\[(fct_[^\]]+)\]")
 class AnsweringGateway(FakeGateway):
     """`FakeGateway` que además responde `answer_with_citations` citando el 1.er hecho."""
 
+    def today(self) -> str:
+        return "2026-12-01"
+
     def complete_json[T: BaseModel](
         self,
         prompt_name: str,

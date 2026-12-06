@@ -19,7 +19,7 @@ import anthropic
 from pydantic import BaseModel, ConfigDict
 from pydantic import ValidationError as PydanticValidationError
 
-from recall.llm.config import LLMMode, LLMProvider, Settings, get_settings
+from recall.llm.config import LLMMode, LLMProvider, Settings, get_settings, prompt_date
 from recall.llm.errors import LLMOutputError, LLMUnavailableError, ReplayMissError
 from recall.llm.gemini import generate_json
 from recall.llm.prompts import load_prompt
@@ -96,6 +96,10 @@ class LLMGateway:
         if self._settings.llm_provider is LLMProvider.GEMINI:
             return self._settings.gemini_model_fast
         return self._settings.model_fast
+
+    def today(self) -> str:
+        """Fecha `now` de los prompts según el modo efectivo del gateway."""
+        return prompt_date(self.mode, self._settings.fixed_date)
 
     def default_model(self, prompt_name: str) -> str:
         """Modelo por defecto de cada prompt."""

@@ -27,6 +27,11 @@ def test_demo_steps_replay_survives_reset(monkeypatch: pytest.MonkeyPatch, tmp_p
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     monkeypatch.setenv("RECALL_DEMO", "1")
+    monkeypatch.setenv("RECALL_FIXED_DATE", "")
+    # Reloj lejos del día de grabación: la demo no puede depender de la fecha real.
+    monkeypatch.setattr(
+        "recall.llm.config.utc_now_iso", lambda: "2030-01-01T12:00:00Z", raising=False
+    )
     get_settings.cache_clear()
 
     db_file = tmp_path / "demo_run.db"
