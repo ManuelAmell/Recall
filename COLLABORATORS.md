@@ -65,7 +65,7 @@ N2, N4, N5, N6 y N7 ya están en `develop` (hechos con agentes), y también la c
 
 | # | Tarea | Hasta | Hecho cuando |
 |---|---|---|---|
-| N10 | **Cifras de tu rama `feat/revision-entrega`**: cambia en `docs/08`, `docs/06` y `README.md` la corrida vieja (`20261128T174356610255Z`) por la oficial `20261128T180457498284Z`. Ojo al leer el `.md` viejo: su 80 % es la **exactitud** de Recall y su 70 % es la **corrección del estado** (`memory_correctness`); no son la misma métrica. Renombra la rama a `feature/revision-entrega` y avisa a Manuel para el merge | 13:25 | Ninguna cifra vieja en los docs; Howard tiene la tabla buena |
+| N10 | **Cifras de tu rama `feat/revision-entrega`**: en `docs/08`, `docs/06` y `README.md` sustituye `20261128T174356610255Z` (primera corrida, antes de los arreglos) por las oficiales: `20261128T184103682550Z` (25 casos, principal) y `20261128T180457498284Z` (10 casos, secundaria). Renombra la rama a `feature/revision-entrega` y avisa a Manuel para el merge | 13:25 | Ninguna cifra vieja en los docs; Howard tiene la tabla buena |
 | N11 | **Keys de Gemini**: la key en uso (`…QsRA`) es del plan gratuito y `gemini-3.8-flash` ya agotó su cuota de hoy. Activa la API de Gemini en el proyecto de la segunda key (`…DL_w`, proyecto 295385070343) o crea otra en AI Studio, y prueba que responde. Documenta en `docs/10-riesgos.md` qué hacer si salta el 429 en directo (cambiar de key en `.env` y reiniciar la API). **Nunca** subas una key al repo | 13:30 | Dos keys probadas; plan B escrito |
 | N12 | **Prueba de la demo en vivo** (`RECALL_LLM_MODE=live`): `/api/demo/reset` + pasos 1–3 del DemoPanel tres veces seguidas. Anota latencias y errores. C07: la respuesta del paso 3 **no** puede decir "ibuprofeno" como cierto | 13:40 | 3 corridas sin error, con latencias anotadas en `docs/07` (checklist) |
 | N13 | **Prueba offline** (`RECALL_LLM_MODE=replay`, sin wifi): reset + pasos 1–3. El arreglo del benchmark cambió el prompt de respuesta y ya se regrabó esa entrada, pero compruébalo. Si algo falla en replay, regraba con `record` (solo los pasos del guion) | 13:45 | La demo completa corre con el wifi apagado |
@@ -153,7 +153,7 @@ Merge a `main` en cada sincronización. Si alguien se bloquea más de 15 min, lo
 Tests actuales de `develop`: **374** en verde (`cd backend && uv run pytest -q`, sin red).
 
 Evidencia de lo cerrado (sin cifras a mano):
-C10 → la corrida oficial vigente de `benchmark/results/` (`20261128T180457498284Z.json`);
+C10 → la corrida de 10 casos (`benchmark/results/20261128T180457498284Z.json`), hoy secundaria; la principal es la de 25 casos (`20261128T184103682550Z.json`);
 C11 → `demo/fixtures/llm-cache/*.json` y `replay.py replay` → «Demo completa en replay con transporte HTTP externo bloqueado.»;
 C12 → `frontend/src/App.tsx` (`sleep`), `views/DiffView.tsx` (`kind === "sleep"`), `views/DemoPanel.tsx`
 (paso «Ejecutar ciclo de sueño»); C13 → `views/JudgeView.tsx` (`failure_reason`) y
